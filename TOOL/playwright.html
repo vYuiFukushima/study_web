@@ -71,6 +71,7 @@
     <nav class="toc" aria-label="Playwrightページ内メニュー">
       <a href="#about">Playwrightとは</a>
       <a href="#can-cannot">できること</a>
+      <a href="#execution-command">実行コマンド</a>
       <a href="#syntax">基本文法</a>
       <a href="#assertions">アサート</a>
       <a href="#flow">サンプルコード</a>
@@ -184,6 +185,26 @@
                 <li>ファイルエクスプローラー操作</li>
               </ul>
             </section>
+          </article>
+        </div>
+      </section>
+
+      <section id="execution-command" class="section">
+        <div class="section-heading">
+          <p class="section-label">Command</p>
+          <h2>Playwright実行コマンド</h2>
+        </div>
+
+        <div class="syntax-grid syntax-grid--single">
+          <article class="syntax-card syntax-card--wide">
+            <h3>pytestでテストを実行</h3>
+            <pre><code>pytest XXX.py</code></pre>
+
+            <p>print出力</p>
+            <pre><code>pytest XXXX.py -s</code></pre>
+
+            <p>logger.info出力</p>
+            <pre><code>pytest XXXX.py -o log_cli=true --log-cli-level=INFO</code></pre>
           </article>
         </div>
       </section>
