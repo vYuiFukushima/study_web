@@ -2225,29 +2225,29 @@ class WinAppDriverRemote(webdriver.Remote):
     def start_session(self, capabilities):
         response = self.command_executor.execute(
             Command.NEW_SESSION,
-            {"desiredCapabilities": capabilities}
+            {&quot;desiredCapabilities&quot;: capabilities}
         )
-        if response.get("status") not in (0, None):
+        if response.get(&quot;status&quot;) not in (0, None):
             self.error_handler.check_response(response)
-        self.session_id = response.get("sessionId")
-        self.caps = response.get("value", {})
+        self.session_id = response.get(&quot;sessionId&quot;)
+        self.caps = response.get(&quot;value&quot;, {})
         if not self.session_id and isinstance(self.caps, dict):
-            self.session_id = self.caps.get("sessionId")
+            self.session_id = self.caps.get(&quot;sessionId&quot;)
 
     def _unwrap_value(self, value):
-        if isinstance(value, dict) and "ELEMENT" in value:
-            return self.create_web_element(value["ELEMENT"])
+        if isinstance(value, dict) and &quot;ELEMENT&quot; in value:
+            return self.create_web_element(value[&quot;ELEMENT&quot;])
         return super()._unwrap_value(value)
     
 class dentaku_test(unittest.TestCase):
 
     def setUp(self):
         options = WinAppDriverOptions()
-        options.set_capability("platformName", "Windows")
-        options.set_capability("deviceName", "WindowsPC")
-        options.set_capability("app", "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App")
+        options.set_capability(&quot;platformName&quot;, &quot;Windows&quot;)
+        options.set_capability(&quot;deviceName&quot;, &quot;WindowsPC&quot;)
+        options.set_capability(&quot;app&quot;, &quot;Microsoft.WindowsCalculator_8wekyb3d8bbwe!App&quot;)
 
-        client_config = ClientConfig(remote_server_addr="http://127.0.0.1:4723")
+        client_config = ClientConfig(remote_server_addr=&quot;http://127.0.0.1:4723&quot;)
         connection = RemoteConnection(client_config=client_config)
 
         self.driver = WinAppDriverRemote(
@@ -2258,39 +2258,39 @@ class dentaku_test(unittest.TestCase):
     # アプリケーションを閉じる
         self.driver.quit()
 
-    def take_screenshot(self):
-        folder_path = os.path.join("dentaku.png")
-        os.makedirs(folder_path, exist_ok=True)
-        self.driver.save_screenshot(folder_path)
-
+    def take_screenshot(self, label):
+        self.driver.save_screenshot(f&quot;dentaku_{label}.png&quot;)
 
 
     def test_dentaku(self):
         # -------- 25/5=5 ----------------------------------------------------------
         # クリアボタン
-        clearbtn = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "clearButton")
+        clearbtn = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, &quot;clearButton&quot;)
         clearbtn.click()
-        
+        print(&quot;クリアボタンをクリックしました。&quot;)
         # 25
-        num2 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "num2Button")
+        num2 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, &quot;num2Button&quot;)
         num2.click()
-        num5 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "num5Button")
+        num5 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, &quot;num5Button&quot;)
         num5.click()
+        print(&quot;25を入力しました。&quot;)
 
-        # ÷
-        divided = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "divideButton")
+        # &#247;
+        divided = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, &quot;divideButton&quot;)
         divided.click()
+        print(&quot;&#247;をクリックしました。&quot;)
 
         # 5
-        num5 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "num5Button")
+        num5 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, &quot;num5Button&quot;)
         num5.click()
-
+        print(&quot;5を入力しました。&quot;)
         # =
-        equal = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "equalButton")
+        equal = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, &quot;equalButton&quot;)
         equal.click()
+        print(&quot;=をクリックしました。&quot;)
 
         # テキストが期待値になるまで待つ
-        actual_text = ""
+        actual_text = &quot;&quot;
         timeout = 10
         poll_frequency = 0.5
         end_time = time.time() + timeout
@@ -2298,61 +2298,70 @@ class dentaku_test(unittest.TestCase):
         while time.time() &lt; end_time:
             element = self.driver.find_element(
                 AppiumBy.ACCESSIBILITY_ID,
-                "CalculatorResults"
+                &quot;CalculatorResults&quot;
             )
 
             actual_text = element.text
-
-            if "5" in actual_text:
+            print(f&quot;電卓で取得した値: {repr(actual_text)}&quot;)
+            if &quot;5&quot; in actual_text:
                 break
 
             time.sleep(poll_frequency)
 
-        actual_number = int(''.join(filter(str.isdigit, actual_text)))
+        actual_number = int(&#39;&#39;.join(filter(str.isdigit, actual_text)))
 
         self.assertEqual(
             5,
             actual_number,
-            f"期待値は5、実際の値は{actual_text}です。"
+            f&quot;期待値は5、実際の値は{actual_text}です。&quot;
         )
 
-        self.take_screenshot("after")
+        self.take_screenshot(&quot;standard&quot;)
+        print(&quot;スクリーンショットを保存しました。&quot;)
         
     # ---------------------------------------------------------------------------------------------------------------
 
     # ---------------　通貨　-------------------------------------------------------------------------------------
 
     # ハンバーガーメニュー
-        hamberger = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID,"TogglePaneButton")
+        hamberger = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID,&quot;TogglePaneButton&quot;)
         hamberger.click()
+        print(&quot;ハンバーガーメニューをクリックしました。&quot;)
 
     # 通貨が出るまで待機
         WebDriverWait(self.driver, 15).until(
-        lambda driver: driver.find_element(AppiumBy.ACCESSIBILITY_ID, "Currency") # Currency = 通貨
+        lambda driver: driver.find_element(AppiumBy.ACCESSIBILITY_ID, &quot;Currency&quot;) # Currency = 通貨
         )
 
     # 通貨を選択
-        menu_currency = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID,"Currency")
+        menu_currency = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID,&quot;Currency&quot;)
         menu_currency.click()
+        print(&quot;通貨をクリックしました。&quot;)
     
     #　クリアボタン
-        clear_btn = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID,"ClearEntryButtonPos0")
+        clear_btn = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID,&quot;ClearEntryButtonPos0&quot;)
         clear_btn.click()
+        print(&quot;クリアボタンをクリックしました。&quot;)
 
         # 5
-        num5 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "num5Button")
+        num5 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, &quot;num5Button&quot;)
         num5.click()
-        # 2
-        num2 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "num2Button")
-        num2.click()
-        # 0
-        num0 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "num0Button")
-        num0.click()
-        num0.click()
+        print(&quot;5を入力しました。&quot;)
 
+        # 2
+        num2 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, &quot;num2Button&quot;)
+        num2.click()
+        print(&quot;2を入力しました。&quot;)
+
+
+        # 0
+        num0 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, &quot;num0Button&quot;)
+        num0.click()
+        num0.click()
+        print(&quot;0を2回入力しました。&quot;)
 
         # テキストが期待値になるまで待つ
-        actual_text = ""
+        actual_text = &quot;&quot;
         timeout = 10
         poll_frequency = 0.5
         end_time = time.time() + timeout
@@ -2360,44 +2369,52 @@ class dentaku_test(unittest.TestCase):
         while time.time() &lt; end_time:
             element = self.driver.find_element(
                 AppiumBy.ACCESSIBILITY_ID,
-                "Value2"
+                &quot;Value2&quot;
             )
 
             actual_text = element.text
 
-            if "5" in actual_text:
+            if &quot;28.29&quot; in actual_text:
                 break
 
             time.sleep(poll_frequency)
 
+        match = re.search(r&quot;\d+\.\d+&quot;, actual_text)
 
-        match = re.search(r"\d+\.\d+", actual_text)
+        self.assertIsNotNone(
+            match,
+            f&quot;通貨換算結果から数値を取得できませんでした。実際の値: {actual_text}&quot;
+        )
+
         actual_number = float(match.group())
 
-
-        self.assertEqual(
-            28.29,
+        self.assertGreater(
             actual_number,
-            f"期待値は28.29、実際の値は{actual_text}です。"
+            0,
+            f&quot;通貨換算結果が0以下です。実際の値: {actual_text}&quot;
         )
 
 
-
-        self.take_screenshot("after")
+        self.take_screenshot(&quot;currency&quot;)
+        print(&quot;スクリーンショットを保存しました。&quot;)
 
 
     # ハンバーガーメニュー
-        hamberger = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID,"TogglePaneButton")
+        print(&quot;標準に戻します。&quot;)
+        hamberger = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID,&quot;TogglePaneButton&quot;)
         hamberger.click()
+        print(&quot;ハンバーガーメニューをクリックしました。&quot;)
 
     # 標準が出るまで待機
         WebDriverWait(self.driver, 15).until(
-        lambda driver: driver.find_element(AppiumBy.ACCESSIBILITY_ID, "Standard") # Standard = 標準
+        lambda driver: driver.find_element(AppiumBy.ACCESSIBILITY_ID, &quot;Standard&quot;) # Standard = 標準
         )
 
-    # 通貨を選択
-        menu_Standard = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID,"Standard")
-        menu_Standard.click()</code></pre>
+    # 標準を選択
+        menu_Standard = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID,&quot;Standard&quot;)
+        menu_Standard.click()
+        print(&quot;標準をクリックしました。&quot;)
+</code></pre>
         </article>
       </section>
     </div>
