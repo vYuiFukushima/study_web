@@ -1392,6 +1392,29 @@
         min-width: 480px;
       }
     }
+    .autoit-pdf-viewer {
+      overflow: hidden;
+      min-height: 720px;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      background: #FFFFFF;
+      box-shadow: 0 16px 34px var(--shadow-color);
+    }
+
+    .autoit-pdf-viewer iframe {
+      display: block;
+      width: 100%;
+      height: 720px;
+      border: 0;
+    }
+
+    @media (max-width: 720px) {
+      .autoit-pdf-viewer,
+      .autoit-pdf-viewer iframe {
+        min-height: 560px;
+        height: 70vh;
+      }
+    }
   </style>
   <style>
     .autoit-page {
@@ -1523,6 +1546,26 @@
         width: min(100% - 32px, 720px);
       }
     }
+
+    @media (min-width: 901px) {
+      .share-page .hero__inner,
+      .share-page .page-shell {
+        width: min(1440px, calc(100% - 48px));
+      }
+
+      .share-page .page-shell {
+        grid-template-columns: 240px minmax(0, 1fr);
+        gap: 32px;
+      }
+
+      .share-page .section-heading,
+      .share-page .syntax-card,
+      .share-page .content-card,
+      .share-page .table-card,
+      .share-page .note {
+        max-width: none;
+      }
+    }
   </style>
 </head>
 
@@ -1543,6 +1586,7 @@
 
   <main class="page-shell">
     <nav class="toc" aria-label="AutoItページ内メニュー">
+      <a href="#how-to">ツールの使い方</a>
       <a href="#syntax">基本構文とコメント</a>
       <a href="#launch">アプリの起動</a>
       <a href="#mouse">クリック操作</a>
@@ -1554,6 +1598,17 @@
     </nav>
 
     <div class="content-column">
+      <section id="how-to" class="section">
+        <div class="section-heading">
+          <p class="section-label">How to use</p>
+          <h2>ツールの使い方</h2>
+        </div>
+        <div class="autoit-pdf-viewer">
+          <iframe src="AutoIt_How_to_use.pdf" title="AutoIt の使い方 PDF" loading="lazy">
+            <a href="AutoIt_How_to_use.pdf">AutoIt の使い方 PDF を開く</a>
+          </iframe>
+        </div>
+      </section>
       <section id="syntax" class="section">
         <div class="section-heading">
           <p class="section-label">Syntax</p>
