@@ -75,6 +75,7 @@
       <a href="#keyboard">キーボード</a>
       <a href="#screenshot-wait">スクショ・待機</a>
       <a href="#assert-log">アサート・ログ</a>
+      <a href="#sample-code">サンプルコード</a>
     </nav>
 
     <div class="content-column">
@@ -742,6 +743,215 @@ try:
     element = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "識別値")
 except NoSuchElementException:
     self.fail("ここに自分で書きたいエラーメッセージ")</code></pre>
+        </article>
+      </section>
+
+      <section id="sample-code" class="section">
+        <div class="section-heading">
+          <p class="section-label">Sample Code</p>
+          <h2>電卓のサンプルコード</h2>
+          <p><code>dentaku_test.py</code> の内容です。</p>
+        </div>
+
+        <article class="syntax-card syntax-card--wide">
+          <pre><code>import unittest
+from selenium import webdriver
+from selenium.webdriver.common.options import BaseOptions
+from selenium.webdriver.remote.client_config import ClientConfig
+from selenium.webdriver.remote.command import Command
+from selenium.webdriver.remote.remote_connection import RemoteConnection
+from selenium.webdriver.support.ui import WebDriverWait
+from appium.webdriver.common.appiumby import AppiumBy
+import os
+import time
+import re
+
+
+class WinAppDriverOptions(BaseOptions):
+    @property
+    def default_capabilities(self):
+        return {}
+
+    def to_capabilities(self):
+        return self._caps.copy()
+    
+class WinAppDriverRemote(webdriver.Remote):
+    def start_session(self, capabilities):
+        response = self.command_executor.execute(
+            Command.NEW_SESSION,
+            {"desiredCapabilities": capabilities}
+        )
+        if response.get("status") not in (0, None):
+            self.error_handler.check_response(response)
+        self.session_id = response.get("sessionId")
+        self.caps = response.get("value", {})
+        if not self.session_id and isinstance(self.caps, dict):
+            self.session_id = self.caps.get("sessionId")
+
+    def _unwrap_value(self, value):
+        if isinstance(value, dict) and "ELEMENT" in value:
+            return self.create_web_element(value["ELEMENT"])
+        return super()._unwrap_value(value)
+    
+class dentaku_test(unittest.TestCase):
+
+    def setUp(self):
+        options = WinAppDriverOptions()
+        options.set_capability("platformName", "Windows")
+        options.set_capability("deviceName", "WindowsPC")
+        options.set_capability("app", "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App")
+
+        client_config = ClientConfig(remote_server_addr="http://127.0.0.1:4723")
+        connection = RemoteConnection(client_config=client_config)
+
+        self.driver = WinAppDriverRemote(
+            command_executor=connection,
+            options=options
+        )
+    def tearDown(self):
+    # アプリケーションを閉じる
+        self.driver.quit()
+
+    def take_screenshot(self):
+        folder_path = os.path.join("dentaku.png")
+        os.makedirs(folder_path, exist_ok=True)
+        self.driver.save_screenshot(folder_path)
+
+
+
+    def test_dentaku(self):
+        # -------- 25/5=5 ----------------------------------------------------------
+        # クリアボタン
+        clearbtn = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "clearButton")
+        clearbtn.click()
+        
+        # 25
+        num2 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "num2Button")
+        num2.click()
+        num5 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "num5Button")
+        num5.click()
+
+        # ÷
+        divided = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "divideButton")
+        divided.click()
+
+        # 5
+        num5 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "num5Button")
+        num5.click()
+
+        # =
+        equal = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "equalButton")
+        equal.click()
+
+        # テキストが期待値になるまで待つ
+        actual_text = ""
+        timeout = 10
+        poll_frequency = 0.5
+        end_time = time.time() + timeout
+
+        while time.time() &lt; end_time:
+            element = self.driver.find_element(
+                AppiumBy.ACCESSIBILITY_ID,
+                "CalculatorResults"
+            )
+
+            actual_text = element.text
+
+            if "5" in actual_text:
+                break
+
+            time.sleep(poll_frequency)
+
+        actual_number = int(''.join(filter(str.isdigit, actual_text)))
+
+        self.assertEqual(
+            5,
+            actual_number,
+            f"期待値は5、実際の値は{actual_text}です。"
+        )
+
+        self.take_screenshot("after")
+        
+    # ---------------------------------------------------------------------------------------------------------------
+
+    # ---------------　通貨　-------------------------------------------------------------------------------------
+
+    # ハンバーガーメニュー
+        hamberger = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID,"TogglePaneButton")
+        hamberger.click()
+
+    # 通貨が出るまで待機
+        WebDriverWait(self.driver, 15).until(
+        lambda driver: driver.find_element(AppiumBy.ACCESSIBILITY_ID, "Currency") # Currency = 通貨
+        )
+
+    # 通貨を選択
+        menu_currency = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID,"Currency")
+        menu_currency.click()
+    
+    #　クリアボタン
+        clear_btn = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID,"ClearEntryButtonPos0")
+        clear_btn.click()
+
+        # 5
+        num5 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "num5Button")
+        num5.click()
+        # 2
+        num2 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "num2Button")
+        num2.click()
+        # 0
+        num0 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "num0Button")
+        num0.click()
+        num0.click()
+
+
+        # テキストが期待値になるまで待つ
+        actual_text = ""
+        timeout = 10
+        poll_frequency = 0.5
+        end_time = time.time() + timeout
+
+        while time.time() &lt; end_time:
+            element = self.driver.find_element(
+                AppiumBy.ACCESSIBILITY_ID,
+                "Value2"
+            )
+
+            actual_text = element.text
+
+            if "5" in actual_text:
+                break
+
+            time.sleep(poll_frequency)
+
+
+        match = re.search(r"\d+\.\d+", actual_text)
+        actual_number = float(match.group())
+
+
+        self.assertEqual(
+            28.29,
+            actual_number,
+            f"期待値は28.29、実際の値は{actual_text}です。"
+        )
+
+
+
+        self.take_screenshot("after")
+
+
+    # ハンバーガーメニュー
+        hamberger = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID,"TogglePaneButton")
+        hamberger.click()
+
+    # 標準が出るまで待機
+        WebDriverWait(self.driver, 15).until(
+        lambda driver: driver.find_element(AppiumBy.ACCESSIBILITY_ID, "Standard") # Standard = 標準
+        )
+
+    # 通貨を選択
+        menu_Standard = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID,"Standard")
+        menu_Standard.click()</code></pre>
         </article>
       </section>
     </div>

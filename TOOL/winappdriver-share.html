@@ -1,0 +1,2399 @@
+﻿<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WinAppDriver</title>
+  <style>
+    :root {
+      --accent-color: #DC9F95;
+      --warm-base: #FFF6EE;
+      --warm-text: #664B4F;
+      --cool-base: #E6E8F1;
+      --cool-text: #22292C;
+      --surface-color: #FFFFFF;
+      --border-color: rgba(102, 75, 79, 0.18);
+      --shadow-color: rgba(34, 41, 44, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--cool-text);
+      background:
+        linear-gradient(135deg, rgba(220, 159, 149, 0.24), transparent 36%),
+        linear-gradient(315deg, rgba(230, 232, 241, 0.86), transparent 42%),
+        var(--warm-base);
+      font-family: "Yu Gothic", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      line-height: 1.75;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    .study-home-link {
+      position: fixed;
+      left: 24px;
+      bottom: 24px;
+      z-index: 999;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 12px 18px;
+      border: 1px solid var(--warm-text);
+      border-radius: 999px;
+      color: #FFFFFF;
+      background: var(--warm-text);
+      box-shadow: 0 12px 28px rgba(102, 75, 79, 0.22);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+      text-decoration: none;
+      transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
+    }
+
+    .study-home-link::before {
+      content: "←";
+      font-size: 15px;
+    }
+
+    .study-home-link:hover {
+      background: var(--accent-color);
+      transform: translateY(-1px);
+    }
+
+    .study-home-link:focus-visible {
+      outline: 3px solid rgba(220, 159, 149, 0.36);
+      outline-offset: 3px;
+    }
+
+    .page-top-button {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 999;
+      width: 46px;
+      height: 46px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--warm-text);
+      border-radius: 50%;
+      color: #FFFFFF;
+      background: var(--warm-text);
+      box-shadow: 0 12px 28px rgba(102, 75, 79, 0.22);
+      cursor: pointer;
+      font-size: 1.2rem;
+      font-weight: 800;
+      line-height: 1;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 160ms ease, transform 160ms ease, background 160ms ease;
+    }
+
+    .page-top-button.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .page-top-button:hover {
+      background: var(--accent-color);
+    }
+
+    .page-top-button:focus-visible {
+      outline: 3px solid rgba(220, 159, 149, 0.36);
+      outline-offset: 3px;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 38px;
+      margin-bottom: 20px;
+      padding: 8px 13px;
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      color: var(--warm-text);
+      background: rgba(255, 255, 255, 0.7);
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .back-link::before {
+      content: "←";
+    }
+
+    .back-link:hover,
+    .back-link:focus-visible {
+      border-color: var(--accent-color);
+      background: #FFFFFF;
+    }
+
+    .tool-top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 80;
+      border-bottom: 1px solid var(--border-color);
+      background: rgba(255, 246, 238, 0.96);
+      box-shadow: 0 8px 24px rgba(102, 75, 79, 0.08);
+      backdrop-filter: blur(14px);
+    }
+
+    .tool-top-nav__inner {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 12px 0 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .tool-top-nav__brand {
+      width: fit-content;
+      color: var(--warm-text);
+      font-size: 1.18rem;
+      font-weight: 800;
+      line-height: 1.2;
+      text-decoration: none;
+    }
+
+    .tool-top-nav__links {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0;
+      align-items: flex-start;
+    }
+
+    .tool-top-nav__links>a,
+    .tool-top-nav__links>.top-nav-group {
+      flex: 1 1 0;
+      min-width: 140px;
+    }
+
+    .tool-top-nav__links>a,
+    .top-nav-group>summary {
+      width: 100%;
+      min-height: 40px;
+      padding: 9px 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border-color);
+      color: var(--warm-text);
+      background: rgba(255, 255, 255, 0.72);
+      cursor: pointer;
+      font-size: 0.92rem;
+      font-weight: 700;
+      line-height: 1.35;
+      text-decoration: none;
+      list-style: none;
+      transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+    }
+
+    .tool-top-nav__links>a:not(:first-child),
+    .tool-top-nav__links>.top-nav-group:not(:first-child)>summary {
+      margin-left: -1px;
+    }
+
+    .tool-top-nav__links>a:hover,
+    .tool-top-nav__links>a:focus-visible,
+    .top-nav-group>summary:hover,
+    .top-nav-group>summary:focus-visible {
+      border-color: var(--accent-color);
+      background: #FFFFFF;
+      transform: translateY(-1px);
+    }
+
+    .top-nav-group {
+      position: relative;
+    }
+
+    .top-nav-group>summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .top-nav-group>summary::after {
+      content: "＋";
+      margin-left: 8px;
+      color: var(--accent-color);
+      font-weight: 800;
+    }
+
+    .top-nav-group[open]>summary::after {
+      content: "−";
+    }
+
+    .top-nav-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      z-index: 90;
+      width: max-content;
+      min-width: 220px;
+      display: grid;
+      gap: 6px;
+      padding: 10px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.98);
+      box-shadow: 0 18px 44px var(--shadow-color);
+    }
+
+    .top-nav-menu a,
+    .top-nav-group--nested>summary {
+      min-height: 36px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      color: var(--cool-text);
+      background: rgba(230, 232, 241, 0.42);
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .top-nav-menu a:hover,
+    .top-nav-menu a:focus-visible,
+    .top-nav-group--nested>summary:hover,
+    .top-nav-group--nested>summary:focus-visible {
+      border-color: var(--accent-color);
+      background: var(--warm-base);
+    }
+
+    .top-nav-group--nested {
+      position: relative;
+    }
+
+    .top-nav-group--nested>summary::after {
+      margin-left: 12px;
+    }
+
+    .top-nav-menu--nested {
+      position: static;
+      width: 100%;
+      min-width: 0;
+      margin-top: 6px;
+      padding: 0 0 0 10px;
+      border: 0;
+      border-left: 3px solid var(--accent-color);
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .hero {
+      color: var(--warm-text);
+      background: var(--warm-base);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .hero--detail {
+      background:
+        linear-gradient(135deg, rgba(220, 159, 149, 0.25), transparent 38%),
+        var(--warm-base);
+    }
+
+    .hero__inner {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 64px 0 44px;
+    }
+
+
+    .eyebrow,
+    .section-label {
+      margin: 0 0 10px;
+      color: var(--accent-color);
+      font-size: 0.88rem;
+      font-weight: 800;
+      letter-spacing: 0;
+      text-transform: uppercase;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    p {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin-bottom: 18px;
+      font-size: 50px;
+      line-height: 1.12;
+    }
+
+    .lead {
+      max-width: 780px;
+      margin-bottom: 0;
+      font-size: 1.08rem;
+    }
+
+    .hero-highlights {
+      max-width: 900px;
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .highlight-card {
+      padding: 16px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.78);
+      box-shadow: 0 14px 34px rgba(102, 75, 79, 0.12);
+    }
+
+    .highlight-card span {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--accent-color);
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    .highlight-card strong {
+      display: block;
+      color: var(--cool-text);
+      font-size: 1.04rem;
+    }
+
+    .subpage-links {
+      max-width: 900px;
+      margin-top: 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .subpage-link {
+      display: grid;
+      gap: 4px;
+      padding: 16px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      color: var(--cool-text);
+      background: rgba(255, 255, 255, 0.82);
+      box-shadow: 0 14px 34px rgba(102, 75, 79, 0.12);
+      text-decoration: none;
+      transition: border-color 160ms ease, transform 160ms ease, background 160ms ease;
+    }
+
+    .subpage-link:hover,
+    .subpage-link:focus-visible {
+      border-color: var(--accent-color);
+      background: #FFFFFF;
+      transform: translateY(-1px);
+    }
+
+    .subpage-link span {
+      color: var(--accent-color);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .subpage-link strong {
+      color: var(--warm-text);
+      font-size: 1.08rem;
+    }
+
+    .subpage-link small {
+      color: var(--cool-text);
+      font-size: 0.92rem;
+    }
+
+    .page-shell {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 22px 0 72px;
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .page-shell--home {
+      grid-template-columns: 1fr;
+    }
+
+    .toc {
+      position: sticky;
+      top: 126px;
+      z-index: 20;
+      max-height: calc(100vh - 148px);
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 14px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 18px 44px var(--shadow-color);
+    }
+
+    .toc a {
+      min-height: 38px;
+      width: 100%;
+      padding: 9px 12px;
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      color: var(--warm-text);
+      background: rgba(255, 246, 238, 0.72);
+      font-size: 0.92rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+    }
+
+    .toc a:hover,
+    .toc a:focus-visible {
+      border-color: var(--accent-color);
+      background: #FFFFFF;
+      transform: translateY(-1px);
+    }
+
+    .toc-group {
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: rgba(255, 246, 238, 0.72);
+    }
+
+    .toc-group[open] {
+      background: rgba(255, 255, 255, 0.82);
+    }
+
+    .toc-group summary {
+      min-height: 38px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--warm-text);
+      cursor: pointer;
+      font-size: 0.92rem;
+      font-weight: 700;
+      line-height: 1.35;
+      list-style: none;
+      transition: color 160ms ease, background 160ms ease;
+    }
+
+    .toc-group summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .toc-group summary::after {
+      content: "＋";
+      flex: 0 0 auto;
+      color: var(--accent-color);
+      font-weight: 800;
+    }
+
+    .toc-group[open] summary::after {
+      content: "−";
+    }
+
+    .toc-group summary:hover,
+    .toc-group summary:focus-visible {
+      color: var(--cool-text);
+      outline: none;
+    }
+
+    .toc-group summary:focus-visible {
+      box-shadow: 0 0 0 3px rgba(220, 159, 149, 0.28);
+    }
+
+    .toc-submenu {
+      display: grid;
+      gap: 6px;
+      padding: 0 8px 10px;
+    }
+
+    .toc-submenu a {
+      min-height: 34px;
+      padding: 7px 10px 7px 18px;
+      border-color: transparent;
+      color: var(--cool-text);
+      background: rgba(230, 232, 241, 0.42);
+      font-size: 0.86rem;
+    }
+
+    .content-column {
+      min-width: 0;
+    }
+
+    .section {
+      scroll-margin-top: 132px;
+      padding: 34px 0;
+    }
+
+    .section-heading {
+      max-width: 780px;
+      margin-bottom: 18px;
+    }
+
+    .section-heading h2 {
+      margin-bottom: 12px;
+      color: var(--warm-text);
+      font-size: clamp(1.7rem, 3vw, 2.45rem);
+      line-height: 1.22;
+    }
+
+    .section-heading p:last-child {
+      margin-bottom: 0;
+    }
+
+    .section> :not(.section-heading)+ :not(.section-heading) {
+      margin-top: 16px;
+    }
+
+    .overview-layout {
+      max-width: 680px;
+    }
+
+    .tool-tree,
+    .http-example {
+      margin: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+      overflow-x: auto;
+      color: #FFFFFF;
+      background: var(--cool-text);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      line-height: 1.7;
+    }
+
+    .tool-tree {
+      min-height: 100%;
+      padding: 20px;
+    }
+
+    .http-example {
+      padding: 14px;
+    }
+
+    .overview-cards {
+      display: grid;
+      gap: 14px;
+    }
+
+    .overview-card,
+    .tool-card,
+    .table-card {
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.82);
+      box-shadow: 0 18px 44px var(--shadow-color);
+    }
+
+    .overview-card {
+      padding: 20px;
+    }
+
+    .overview-card__tag,
+    .tool-card__category {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: var(--warm-text);
+      background: var(--warm-base);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .overview-card h3 {
+      margin: 12px 0 8px;
+      color: var(--cool-text);
+      font-size: 1.2rem;
+    }
+
+    .overview-card p,
+    .tool-card p,
+    .table-card p {
+      margin-bottom: 0;
+    }
+
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .tool-grid--three {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .tool-card {
+      padding: 22px;
+    }
+
+    .tool-card--wide {
+      max-width: 850px;
+    }
+
+    .tool-card__header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .tool-card h3 {
+      margin: 0;
+      color: var(--warm-text);
+      font-size: clamp(1.45rem, 2.4vw, 2rem);
+      line-height: 1.18;
+    }
+
+    .tool-card h4 {
+      margin: 16px 0 7px;
+      color: var(--cool-text);
+      font-size: 1rem;
+    }
+
+    .tool-card ul {
+      margin: 0;
+      padding-left: 1.2em;
+    }
+
+    .tool-card__actions {
+      margin-top: 16px;
+    }
+
+    .detail-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      padding: 10px 16px;
+      border: 1px solid var(--warm-text);
+      border-radius: 999px;
+      color: #FFFFFF;
+      background: var(--warm-text);
+      font-size: 0.94rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background 160ms ease, transform 160ms ease;
+    }
+
+    .detail-link::after {
+      content: "→";
+      margin-left: 8px;
+    }
+
+    .detail-link:hover,
+    .detail-link:focus-visible {
+      background: var(--accent-color);
+      transform: translateY(-1px);
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .fit {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-left: 5px solid var(--accent-color);
+      border-radius: 0 8px 8px 0;
+      color: var(--warm-text);
+      background: var(--warm-base);
+      font-weight: 700;
+    }
+
+    blockquote {
+      margin: 16px 0 0;
+      padding: 14px 16px;
+      border-left: 5px solid var(--warm-text);
+      border-radius: 0 8px 8px 0;
+      color: var(--cool-text);
+      background: var(--cool-base);
+      font-weight: 700;
+    }
+
+    blockquote+p {
+      margin-top: 14px;
+    }
+
+    .table-card {
+      margin-top: 16px;
+      padding: 22px;
+    }
+
+    .table-card h3 {
+      margin-bottom: 14px;
+      color: var(--warm-text);
+      font-size: 1.28rem;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    .tool-tree+.table-scroll {
+      margin-top: 16px;
+    }
+
+    table {
+      width: 100%;
+      min-width: 520px;
+      border-collapse: collapse;
+      color: var(--cool-text);
+      background: #FFFFFF;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    th,
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(34, 41, 44, 0.12);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    thead th {
+      color: var(--warm-text);
+      background: var(--warm-base);
+    }
+
+    tbody th {
+      width: 34%;
+      color: var(--cool-text);
+      background: rgba(230, 232, 241, 0.58);
+    }
+
+    .table-card--locator-methods table {
+      min-width: 680px;
+    }
+
+    .table-card--locator-methods thead th:first-child,
+    .table-card--locator-methods tbody th {
+      width: 5.5rem;
+      white-space: nowrap;
+    }
+
+    .table-card--locator-methods thead th:nth-child(2),
+    .table-card--locator-methods tbody td:nth-child(2) {
+      width: 12rem;
+      white-space: nowrap;
+    }
+
+    .table-card--locator-methods thead th:nth-child(3),
+    .table-card--locator-methods tbody td:nth-child(3) {
+      width: auto;
+    }
+
+    .table-card--special-keys table {
+      min-width: 760px;
+    }
+
+    .table-card--special-keys thead th:first-child,
+    .table-card--special-keys tbody th {
+      width: 7rem;
+      white-space: nowrap;
+    }
+
+    .table-card--special-keys thead th:nth-child(2),
+    .table-card--special-keys tbody td:nth-child(2) {
+      width: 34%;
+      min-width: 18rem;
+    }
+
+    .table-card--special-keys thead th:nth-child(3),
+    .table-card--special-keys tbody td:nth-child(3) {
+      width: auto;
+    }
+
+    tbody tr:last-child th,
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .note {
+      margin-top: 14px;
+      color: rgba(34, 41, 44, 0.74);
+      font-size: 0.92rem;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .content-card,
+    .syntax-card {
+      min-width: 0;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.86);
+      box-shadow: 0 18px 44px var(--shadow-color);
+    }
+
+    .content-card {
+      padding: 22px;
+    }
+
+    .content-card> :last-child,
+    .syntax-card> :last-child,
+    .table-card> :last-child,
+    .assert-section-card> :last-child {
+      margin-bottom: 0;
+    }
+
+    .content-card strong {
+      color: var(--warm-text);
+    }
+
+    .content-card h3,
+    .content-card h4,
+    .syntax-card h3 {
+      color: var(--warm-text);
+    }
+
+    .content-card h3 {
+      margin: 20px 0 10px;
+      font-size: 1.22rem;
+    }
+
+    .content-card h3:first-child {
+      margin-top: 0;
+    }
+
+    .check-list {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .check-list li {
+      position: relative;
+      padding-left: 28px;
+    }
+
+    .check-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.62em;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent-color);
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.75fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .card-heading {
+      margin-bottom: 16px;
+    }
+
+    .card-heading h3 {
+      margin: 10px 0 0;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .status-badge--ok {
+      color: var(--warm-text);
+      background: var(--warm-base);
+    }
+
+    .status-badge--ng {
+      color: var(--cool-text);
+      background: var(--cool-base);
+    }
+
+    .capability-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .capability-card,
+    .limitation-card,
+    .note-panel {
+      padding: 18px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: rgba(255, 246, 238, 0.54);
+    }
+
+    .capability-card--wide {
+      grid-column: 1 / -1;
+    }
+
+    .capability-card h4,
+    .limitation-card h4 {
+      margin: 0 0 8px;
+    }
+
+    .capability-card ul,
+    .limitation-card ul {
+      margin: 0;
+      padding-left: 1.2em;
+    }
+
+    .note-panel {
+      margin-top: 12px;
+      color: var(--warm-text);
+      font-weight: 700;
+    }
+
+    .limitation-card+.limitation-card {
+      margin-top: 12px;
+    }
+
+    .flow-panel {
+      margin-top: 12px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .flow-panel span {
+      position: relative;
+      padding: 10px 12px;
+      border-radius: 8px;
+      color: var(--cool-text);
+      background: var(--cool-base);
+      font-weight: 700;
+    }
+
+    .flow-panel span:not(:last-child)::after {
+      content: "↓";
+      position: absolute;
+      left: 18px;
+      bottom: -20px;
+      color: var(--warm-text);
+    }
+
+    .syntax-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .syntax-grid--single {
+      grid-template-columns: 1fr;
+    }
+
+    .syntax-card {
+      padding: 18px;
+    }
+
+    .syntax-card--wide {
+      max-width: 100%;
+    }
+
+    .syntax-card h3 {
+      margin-bottom: 12px;
+      font-size: 1.1rem;
+    }
+
+    .syntax-card--text-wait h4 {
+      margin: 22px 0 10px;
+      color: var(--warm-text);
+      font-size: 1rem;
+    }
+
+    .syntax-card--text-wait h3+h4 {
+      margin-top: 0;
+    }
+
+    .syntax-card p {
+      margin: 12px 0 6px;
+      color: var(--warm-text);
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    .syntax-card pre,
+    .flow-summary pre,
+    .import-panel pre {
+      margin: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+      overflow-x: auto;
+      color: #FFFFFF;
+      background: var(--cool-text);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      line-height: 1.65;
+      tab-size: 4;
+    }
+
+    .syntax-card pre code,
+    .flow-summary pre code,
+    .import-panel pre code,
+    .tool-tree code,
+    .http-example code {
+      display: block;
+      min-width: max-content;
+    }
+
+    #start .tool-tree {
+      min-height: 0;
+    }
+
+    #start .tool-tree code {
+      min-width: 0;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .syntax-card pre {
+      padding: 16px;
+    }
+
+    .flow-summary {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .flow-summary pre {
+      padding: 18px;
+    }
+
+    .flow-summary>div {
+      max-width: 560px;
+    }
+
+    .flow-summary h3 {
+      margin-top: 0;
+    }
+
+    .step-list {
+      display: grid;
+      gap: 8px;
+      margin: 16px 0 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: step;
+    }
+
+    .step-list li {
+      counter-increment: step;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 42px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      color: var(--warm-text);
+      background: var(--warm-base);
+      font-weight: 800;
+    }
+
+    .step-list li::before {
+      content: counter(step, decimal-leading-zero);
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      color: #FFFFFF;
+      background: var(--accent-color);
+      font-size: 0.82rem;
+    }
+
+    .assert-intro-grid,
+    .assert-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .assert-intro-card h3 {
+      margin-top: 12px;
+    }
+
+    .assert-section-card {
+      margin-top: 20px;
+      padding: 22px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.86);
+      box-shadow: 0 18px 44px var(--shadow-color);
+    }
+
+    .assert-heading {
+      margin-bottom: 16px;
+    }
+
+    .assert-heading h3 {
+      margin-bottom: 10px;
+      color: var(--warm-text);
+      font-size: clamp(1.45rem, 2.4vw, 2rem);
+      line-height: 1.18;
+    }
+
+    .assert-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .assert-grid .syntax-card {
+      box-shadow: none;
+    }
+
+    .assert-grid .syntax-card h4 {
+      margin: 0 0 12px;
+      color: var(--warm-text);
+      font-size: 1.08rem;
+    }
+
+    .compare-code-grid,
+    .file-role-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .file-role-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .file-role-grid--stacked {
+      grid-template-columns: 1fr;
+    }
+
+    .compare-code-grid--compact {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .compare-code-grid--compact pre {
+      margin: 0;
+      padding: 12px;
+      overflow-x: auto;
+      border-radius: 8px;
+      color: #FFFFFF;
+      background: var(--cool-text);
+      font-size: 0.9rem;
+    }
+
+    #start .assert-intro-grid,
+    #start .compare-code-grid,
+    #imports .assert-summary-grid,
+    #structure .compare-code-grid,
+    #mouse .assert-grid,
+    #keyboard .compare-code-grid,
+    #screenshot-wait .compare-code-grid,
+    #screenshot-wait .assert-grid,
+    #assert-log .assert-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .role-panel {
+      margin-top: 16px;
+    }
+
+    .code-note {
+      color: var(--cool-text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      line-height: 1.7;
+    }
+
+    .import-panel {
+      margin-bottom: 16px;
+    }
+
+    .import-panel pre {
+      padding: 16px;
+    }
+
+    .assert-compare-card {
+      margin-top: 20px;
+    }
+
+    .assert-compare-card code {
+      color: var(--warm-text);
+      font-weight: 700;
+    }
+
+    .assert-summary-grid {
+      margin-top: 16px;
+    }
+
+    .assert-summary-grid .content-card h3 {
+      margin-top: 0;
+    }
+
+    .closing-note code {
+      color: var(--warm-text);
+    }
+
+    @media (max-width: 920px) {
+      .page-shell {
+        grid-template-columns: 1fr;
+        gap: 18px;
+      }
+
+      .toc {
+        position: static;
+        max-height: none;
+        overflow: visible;
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+
+      .tool-top-nav__links {
+        align-items: stretch;
+      }
+
+      .top-nav-group {
+        width: auto;
+      }
+
+      .toc a {
+        width: auto;
+      }
+
+      .overview-layout,
+      .tool-grid,
+      .tool-grid--three,
+      .summary-grid,
+      .split-grid,
+      .syntax-grid,
+      .flow-summary,
+      .assert-grid,
+      .assert-intro-grid,
+      .assert-summary-grid,
+      .compare-code-grid,
+      .file-role-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .study-home-link {
+        left: 12px;
+        bottom: 12px;
+        padding: 11px 14px;
+        font-size: 13px;
+      }
+
+      .page-top-button {
+        right: 12px;
+        bottom: 12px;
+        width: 42px;
+        height: 42px;
+      }
+
+      .hero__inner {
+        padding: 44px 0 30px;
+      }
+
+      .page-shell {
+        width: min(100% - 24px, 560px);
+        padding-bottom: 78px;
+      }
+
+      .tool-top-nav__inner {
+        width: min(100% - 24px, 560px);
+      }
+
+      .tool-top-nav__links {
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+
+      .tool-top-nav__links>a,
+      .top-nav-group>summary {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .top-nav-menu {
+        position: static;
+        width: 100%;
+        min-width: 0;
+        margin-top: 6px;
+      }
+
+      .section {
+        padding: 28px 0;
+      }
+
+      .tool-card,
+      .table-card,
+      .overview-card,
+      .content-card,
+      .syntax-card,
+      .assert-section-card {
+        padding: 16px;
+      }
+
+      .tool-card__header,
+      .detail-grid,
+      .capability-grid,
+      .hero-highlights {
+        grid-template-columns: 1fr;
+      }
+
+      .tool-card__header {
+        display: grid;
+      }
+
+      table {
+        min-width: 480px;
+      }
+    }
+  </style>
+  <style>
+    .share-page {
+      --accent-color: #b98a60;
+      --warm-base: #fbf4e9;
+      --warm-text: #73553f;
+      --cool-base: #eee1cf;
+      --cool-text: #42362e;
+      --border-color: rgba(115, 85, 63, .20);
+      --shadow-color: rgba(91, 67, 48, .13);
+    }
+
+    .share-switcher {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: min(100% - 48px, 1120px);
+      margin: 34px auto -2px;
+      scroll-margin-top: 20px;
+      color: var(--warm-text);
+      font-size: .9rem;
+      font-weight: 800;
+    }
+
+    .share-switcher a {
+      padding: 8px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      color: var(--warm-text);
+      background: var(--surface-color);
+      text-decoration: none;
+    }
+
+    .share-switcher a:hover,
+    .share-switcher a:focus-visible {
+      color: #fff;
+      background: var(--accent-color);
+      border-color: var(--accent-color);
+    }
+
+    .share-page .page-top-button {
+      display: grid;
+      place-items: center;
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0);
+      color: #fff;
+      background: var(--accent-color);
+      text-decoration: none;
+    }
+
+    .share-page .page-shell {
+      width: min(100% - 40px, 980px);
+      grid-template-columns: 190px minmax(0, 720px);
+      justify-content: center;
+      gap: 28px;
+    }
+
+    .share-page .section-heading,
+    .share-page .syntax-card,
+    .share-page .content-card,
+    .share-page .table-card,
+    .share-page .note { max-width: 720px; }
+
+    .share-page .syntax-card p {
+      margin: 12px 0 16px;
+      color: var(--cool-text);
+      font-size: .96rem;
+      font-weight: 400;
+      line-height: 1.85;
+    }
+
+    .share-page .syntax-card h3,
+    .share-page .syntax-card h4 { line-height: 1.5; }
+
+    .share-page .syntax-card ul,
+    .share-page .syntax-card ol { line-height: 1.8; }
+
+    @media (max-width: 900px) {
+      .share-page .page-shell { grid-template-columns: 1fr; width: min(100% - 32px, 720px); }
+    }
+  </style>
+</head>
+
+<body class="tool-detail-page share-page">
+  <nav id="top" class="share-switcher" aria-label="共有ページメニュー"><a href="share-top.html">Infoへ戻る</a></nav>
+  <header class="hero hero--detail">
+    <div class="hero__inner">
+      <p class="eyebrow">Desktop App Test</p>
+      <h1>WinAppDriver</h1>
+      <p class="lead">Windowsアプリを自動操作するためのテストツールです。Excel、メモ帳、電卓、社内ツールなどの操作確認に使います。</p>
+
+      <div class="hero-highlights" aria-label="WinAppDriverの概要">
+        <div class="highlight-card">
+          <span>対象</span>
+          <strong>Windowsアプリ</strong>
+        </div>
+        <div class="highlight-card">
+          <span>操作</span>
+          <strong>クリック・入力・待機</strong>
+        </div>
+        <div class="highlight-card">
+          <span>テスト</span>
+          <strong>unittestで実行</strong>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <nav class="toc" aria-label="WinAppDriverページ内メニュー">
+      <a href="#start">使い始め</a>
+      <a href="#imports">読み込み</a>
+      <a href="#structure">基本構造</a>
+      <a href="#locator">要素の取得</a>
+      <a href="#mouse">マウス操作</a>
+      <a href="#keyboard">キーボード</a>
+      <a href="#screenshot-wait">スクショ・待機</a>
+      <a href="#assert-log">アサート・ログ</a>
+      <a href="#sample-code">サンプルコード</a>
+    </nav>
+
+    <div class="content-column">
+      <section id="start" class="section">
+        <div class="section-heading">
+          <p class="section-label">Start</p>
+          <h2>使い始めにやること</h2>
+        </div>
+
+        <div class="assert-intro-grid">
+          <article class="content-card">
+            <h3>1. WinAppDriverを起動</h3>
+            <p>WinAppDriverを管理者として起動します。</p>
+          </article>
+
+          <article class="content-card">
+            <h3>2. cmdを起動してvenvを有効化</h3>
+            <pre class="tool-tree"><code>"C:\Users\yui.fukushima\pyjab_env\Scripts\activate.bat"</code></pre>
+          </article>
+        </div>
+
+        <div class="compare-code-grid">
+          <article class="syntax-card">
+            <h3>バージョン固定</h3>
+            <pre><code>python -m pip install selenium==4.45.0
+python -m pip install Appium-Python-Client==5.1.1</code></pre>
+          </article>
+
+          <article class="syntax-card">
+            <h3>テスト実行</h3>
+            <p>コマンドでファイルのある場所へ移動してから実行します。</p>
+            <pre><code>cd "C:\Users\SAMPLE\Documents\WinAppDriver"
+python -m unittest -v ファイル名（拡張子なし）</code></pre>
+          </article>
+        </div>
+      </section>
+
+      <section id="imports" class="section">
+        <div class="section-heading">
+          <p class="section-label">Import</p>
+          <h2>読み込み</h2>
+        </div>
+
+        <article class="syntax-card syntax-card--wide">
+          <h3>必須</h3>
+          <pre><code>import unittest
+from selenium import webdriver
+from selenium.webdriver.common.options import BaseOptions
+from selenium.webdriver.remote.client_config import ClientConfig
+from selenium.webdriver.remote.command import Command
+from selenium.webdriver.remote.remote_connection import RemoteConnection
+from selenium.webdriver.support.ui import WebDriverWait
+from appium.webdriver.common.appiumby import AppiumBy</code></pre>
+        </article>
+
+        <div class="assert-summary-grid">
+          <article class="content-card">
+            <h3>unittest</h3>
+            <p>Pythonに最初から入っている、テストを自動で実行して合否を判定してくれる仕組みです。</p>
+          </article>
+
+          <article class="content-card">
+            <h3>webdriver</h3>
+            <p>WinAppDriverに接続するために使います。</p>
+          </article>
+        </div>
+
+        <div class="table-card">
+          <h3>条件付きで使うもの</h3>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>import</th>
+                  <th>使う場面</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th><code>import time</code></th>
+                  <td><code>time.sleep()</code> や待機ループを書くとき</td>
+                </tr>
+                <tr>
+                  <th><code>import os</code></th>
+                  <td>スクショ保存、フォルダ作成、ファイル保存、パス操作</td>
+                </tr>
+                <tr>
+                  <th><code>from selenium.webdriver.common.action_chains import ActionChains</code></th>
+                  <td>右クリック、ダブルクリック、ドラッグ、長押し</td>
+                </tr>
+                <tr>
+                  <th><code>from selenium.webdriver.common.keys import Keys</code></th>
+                  <td>Enter、Tab、Backspaceなどの特殊キー入力</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="structure" class="section">
+        <div class="section-heading">
+          <p class="section-label">Structure</p>
+          <h2>基本構造</h2>
+        </div>
+
+        <article class="content-card">
+          <h3>unittest のルール</h3>
+          <p>インポートしてクラスで指定します。下記の順番で自動的に実行されます。</p>
+          <ol class="step-list">
+            <li><code>setUp()</code> を呼ぶ：テストの準備</li>
+            <li><code>test_...()</code> を呼ぶ：実際のテスト</li>
+            <li><code>tearDown()</code> を呼ぶ：後片付け</li>
+          </ol>
+        </article>
+
+        <div class="compare-code-grid">
+          <article class="syntax-card">
+            <h3>Classの基本形</h3>
+            <pre><code>class クラス名:
+    def メソッド名(self):
+        処理</code></pre>
+            <p class="code-note">メソッドの最初の引数は、ほぼ必ず <code>self</code> です。</p>
+          </article>
+
+
+        </div>
+
+        <div class="file-role-grid file-role-grid--stacked">
+          <article class="syntax-card">
+            <h3>WinAppDriver用Options</h3>
+            <pre><code>class WinAppDriverOptions(BaseOptions):
+    @property
+    def default_capabilities(self):
+        return {}
+
+    def to_capabilities(self):
+        return self._caps.copy()</code></pre>
+          </article>
+
+          <article class="syntax-card">
+            <h3>WinAppDriver用Remote</h3>
+            <pre><code>class WinAppDriverRemote(webdriver.Remote):
+    def start_session(self, capabilities):
+        response = self.command_executor.execute(
+            Command.NEW_SESSION,
+            {"desiredCapabilities": capabilities}
+        )
+        if response.get("status") not in (0, None):
+            self.error_handler.check_response(response)
+        self.session_id = response.get("sessionId")
+        self.caps = response.get("value", {})
+        if not self.session_id and isinstance(self.caps, dict):
+            self.session_id = self.caps.get("sessionId")
+
+    def _unwrap_value(self, value):
+        if isinstance(value, dict) and "ELEMENT" in value:
+            return self.create_web_element(value["ELEMENT"])
+        return super()._unwrap_value(value)</code></pre>
+          </article>
+          <article class="syntax-card">
+            <h3>unittestでのクラスの書き方</h3>
+            <pre><code>class クラス名(unittest.TestCase):
+    ...</code></pre>
+          </article>
+          <article class="syntax-card">
+            <h3>setUp</h3>
+            <pre><code>def setUp(self):
+    options = WinAppDriverOptions()
+    options.set_capability("platformName", "Windows")
+    options.set_capability("deviceName", "WindowsPC")
+    options.set_capability("app", "アプリの指定")
+
+    client_config = ClientConfig(remote_server_addr="http://127.0.0.1:4723")
+    connection = RemoteConnection(client_config=client_config)
+
+    self.driver = WinAppDriverRemote(
+        command_executor=connection,
+        options=options
+    )</code></pre>
+          </article>
+
+          <article class="syntax-card">
+            <h3>アプリの指定</h3>
+            <pre><code># Microsoft Store アプリ
+options.set_capability("app", "【アプリのAUMID】")
+
+# PowerShellで調べる
+Get-StartApps | Where-Object Name -like "*●●*"
+
+# 社内ツール、メモ帳などデスクトップアプリ
+options.set_capability("app", r"【exeのフルパス】")</code></pre>
+          </article>
+
+          <article class="syntax-card">
+            <h3>tearDown</h3>
+            <pre><code>def tearDown(self):
+    # アプリケーションを閉じる
+    self.driver.quit()</code></pre>
+          </article>
+
+          <article class="syntax-card">
+            <h3>test_ 操作内容</h3>
+            <pre><code>def test_〇〇(self):
+    # ① 操作
+    要素を取得して操作する（click / send_keys など）
+
+    # ② 結果を取得
+    result = 結果表示の要素を取得
+
+    # ③ 確認（assert）
+    self.assertEqual(期待値, 実際の値)</code></pre>
+          </article>
+        </div>
+      </section>
+
+      <section id="locator" class="section">
+        <div class="section-heading">
+          <p class="section-label">Locator</p>
+          <h2>要素の取得</h2>
+        </div>
+
+        <div class="table-card">
+          <h3>現在の書き方</h3>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>検索対象</th>
+                  <th>書き方</th>
+                  <th>使う場面</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th>AccessibilityId</th>
+                  <td><code>find_element(AppiumBy.ACCESSIBILITY_ID, "...")</code></td>
+                  <td>AutomationIdで探す。最優先で使う。</td>
+                </tr>
+                <tr>
+                  <th>Name</th>
+                  <td><code>find_element(AppiumBy.NAME, "...")</code></td>
+                  <td>画面に表示されている文字で探す。</td>
+                </tr>
+                <tr>
+                  <th>XPath</th>
+                  <td><code>find_element(AppiumBy.XPATH, "...")</code></td>
+                  <td>ほかの方法で取りづらいときだけ使う。</td>
+                </tr>
+                <tr>
+                  <th>ClassName</th>
+                  <td><code>find_element(AppiumBy.CLASS_NAME, "...")</code></td>
+                  <td>同じ種類の部品をまとめて探すとき。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <article class="syntax-card syntax-card--wide">
+          <h3>AppiumBy の例</h3>
+          <pre><code>from appium.webdriver.common.appiumby import AppiumBy
+
+# Accessibility ID の場合
+driver.find_element(AppiumBy.ACCESSIBILITY_ID, "...")
+
+# Name の場合
+driver.find_element(AppiumBy.NAME, "...")
+
+# XPath の場合
+driver.find_element(AppiumBy.XPATH, "...")
+
+# Class Name の場合
+driver.find_element(AppiumBy.CLASS_NAME, "...")</code></pre>
+        </article>
+
+        <div class="table-card table-card--locator-methods">
+          <h3>識別方法の考え方</h3>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>優先度</th>
+                  <th>方法</th>
+                  <th>例</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th>1</th>
+                  <td>AccessibilityId</td>
+                  <td><code>self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "AutomationId").click()</code></td>
+                </tr>
+                <tr>
+                  <th>2</th>
+                  <td>Name</td>
+                  <td><code>self.driver.find_element(AppiumBy.NAME, "表示されている文字")</code></td>
+                </tr>
+                <tr>
+                  <th>3</th>
+                  <td>XPath</td>
+                  <td><code>self.driver.find_element(AppiumBy.XPATH, "//Button[@Name='2']").click()</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">AutomationIdはInspectで確認します。</p>
+        </div>
+      </section>
+
+      <section id="mouse" class="section">
+        <div class="section-heading">
+          <p class="section-label">Mouse</p>
+          <h2>マウス操作</h2>
+        </div>
+
+        <div class="assert-grid">
+          <article class="syntax-card">
+            <h4>左クリック</h4>
+            <pre><code>element = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "num2Button")
+element.click()</code></pre>
+          </article>
+
+          <article class="syntax-card">
+            <h4>右クリック</h4>
+            <pre><code>from selenium.webdriver.common.action_chains import ActionChains
+
+element = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "識別値")
+ActionChains(self.driver).context_click(element).perform()</code></pre>
+          </article>
+
+          <article class="syntax-card">
+            <h4>右クリック後のメニューをクリック</h4>
+            <pre><code>target = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "右クリック対象の識別値")
+ActionChains(self.driver).context_click(target).perform()
+
+menu = WebDriverWait(self.driver, 最大待機秒).until(
+    lambda driver: driver.find_element(AppiumBy.NAME, "メニュー項目の識別値")
+)
+menu.click()</code></pre>
+          </article>
+
+          <article class="syntax-card">
+            <h4>ダブルクリック</h4>
+            <pre><code>element = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "識別値")
+ActionChains(self.driver).double_click(element).perform()</code></pre>
+          </article>
+
+          <article class="syntax-card">
+            <h4>ドラッグ＆ドロップ</h4>
+            <pre><code>start = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "開始側の識別値")
+end = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "終了側の識別値")
+ActionChains(self.driver).drag_and_drop(start, end).perform()</code></pre>
+          </article>
+
+          <article class="syntax-card">
+            <h4>長押し</h4>
+            <pre><code>element = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "識別値")
+ActionChains(self.driver).click_and_hold(element).perform()
+ActionChains(self.driver).release().perform()</code></pre>
+          </article>
+        </div>
+
+        <article class="syntax-card syntax-card--wide">
+          <h3>線を描く</h3>
+          <pre><code>canvas = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "キャンバスの識別値")
+ActionChains(self.driver).click_and_hold(canvas).move_by_offset(移動X, 移動Y).release().perform()</code></pre>
+          <p>終了地点が右に30の場合の例です。</p>
+          <pre><code>start_point = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "ListViewItem-15")
+ActionChains(self.driver)\
+    .click_and_hold(start_point)\
+    .move_by_offset(30, 0)\
+    .release()\
+    .perform()</code></pre>
+        </article>
+      </section>
+
+      <section id="keyboard" class="section">
+        <div class="section-heading">
+          <p class="section-label">Keyboard</p>
+          <h2>キーボード入力</h2>
+        </div>
+
+        <div class="compare-code-grid">
+          <article class="syntax-card">
+            <h3>文字入力</h3>
+            <pre><code>element = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "識別値")
+element.send_keys("入力したい文字")</code></pre>
+          </article>
+
+          <article class="syntax-card">
+            <h3>クリアしてから入力</h3>
+            <pre><code>element = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "識別値")
+element.clear()
+element.send_keys("入力したい文字")</code></pre>
+            <p class="code-note">入力欄に既に何か入っている可能性があるなら、まずクリアします。</p>
+          </article>
+        </div>
+
+        <article class="syntax-card syntax-card--wide">
+          <h3>特殊キー</h3>
+          <pre><code>from selenium.webdriver.common.keys import Keys
+
+element = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "識別値")
+element.send_keys("abc", Keys.ENTER)
+
+# Backspaceを3回押す例
+element.send_keys(Keys.BACKSPACE * 3)</code></pre>
+        </article>
+
+        <div class="table-card table-card--special-keys">
+          <h3>特殊キーの一覧</h3>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>種類</th>
+                  <th>キー</th>
+                  <th>書き方</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th>基本キー</th>
+                  <td>Enter / Tab / Esc / Backspace / Delete / Space</td>
+                  <td><code>Keys.ENTER</code> / <code>Keys.TAB</code> / <code>Keys.ESCAPE</code> /
+                    <code>Keys.BACKSPACE</code> / <code>Keys.DELETE</code> / <code>Keys.SPACE</code>
+                  </td>
+                </tr>
+                <tr>
+                  <th>矢印キー</th>
+                  <td>↑ / ↓ / ← / →</td>
+                  <td><code>Keys.UP</code> / <code>Keys.DOWN</code> / <code>Keys.LEFT</code> / <code>Keys.RIGHT</code>
+                  </td>
+                </tr>
+                <tr>
+                  <th>編集系キー</th>
+                  <td>Home / End / PageUp / PageDown</td>
+                  <td><code>Keys.HOME</code> / <code>Keys.END</code> / <code>Keys.PAGE_UP</code> /
+                    <code>Keys.PAGE_DOWN</code>
+                  </td>
+                </tr>
+                <tr>
+                  <th>修飾キー</th>
+                  <td>Ctrl / Shift / Alt</td>
+                  <td><code>Keys.CONTROL</code> / <code>Keys.SHIFT</code> / <code>Keys.ALT</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <article class="syntax-card syntax-card--wide">
+          <h3>要素を指定せずにEnter</h3>
+          <pre><code>element = excel_driver.switch_to.active_element
+element.send_keys(Keys.ENTER)</code></pre>
+        </article>
+      </section>
+
+      <section id="screenshot-wait" class="section">
+        <div class="section-heading">
+          <p class="section-label">Screenshot / Wait</p>
+          <h2>スクリーンショットと待機</h2>
+        </div>
+
+        <article class="syntax-card syntax-card--wide">
+          <h3>スクリーンショットを撮る</h3>
+          <pre><code>import os
+from datetime import datetime
+
+def take_screenshot(self, label):
+    daytext = datetime.now().strftime("%Y%m%d")
+    time_text = datetime.now().strftime("%H%M%S")
+    folder = r"フォルダパス"
+    folder_path = os.path.join(folder, f"●●_{daytext}")
+    os.makedirs(folder_path, exist_ok=True)
+    file_path = os.path.join(folder_path, f"{time_text}_{label}.png")
+    self.driver.save_screenshot(file_path)</code></pre>
+          <p>使い方</p>
+          <pre><code>self.take_screenshot("before")
+# 操作
+self.take_screenshot("after")</code></pre>
+          <p class="code-note">ラベルは <code>before</code> や <code>after</code> など、自分で付ける名前です。</p>
+        </article>
+
+        <article class="content-card">
+          <h3>待機が必要なタイミング</h3>
+          <ul class="check-list">
+            <li>アプリ起動直後</li>
+            <li>画面切り替え直後</li>
+            <li>メニューを開いた直後</li>
+            <li>計算結果の反映直後</li>
+          </ul>
+        </article>
+
+        <div class="compare-code-grid">
+          <article class="syntax-card">
+            <h3>固定待ち</h3>
+            <pre><code>time.sleep(1)
+time.sleep(1.5)</code></pre>
+            <p class="code-note"><code>1</code> は1秒、<code>1.5</code> は1.5秒です。</p>
+          </article>
+
+          <article class="syntax-card">
+            <h3>要素が見つかるまで待つ</h3>
+            <pre><code>element = None
+timeout = 10
+poll_frequency = 0.5
+end_time = time.time() + timeout
+
+while time.time() < end_time:
+    try:
+        element = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "識別値")
+        break
+    except Exception:
+        time.sleep(poll_frequency)
+
+self.assertIsNotNone(element, "最大待機時間内に要素が見つかること")</code></pre>
+          </article>
+        </div>
+
+        <article class="syntax-card syntax-card--wide syntax-card--text-wait">
+          <h3>テキストが期待値になるまで待つ</h3>
+          <h4>完全一致で待つ</h4>
+          <pre><code>actual_text = ""
+timeout = 10
+poll_frequency = 0.5
+end_time = time.time() + timeout
+
+while time.time() < end_time:
+    element = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "テキスト確認対象の識別値")
+    actual_text = str(element.text)
+    if actual_text == "期待するテキスト（完全一致）":
+        break
+    time.sleep(poll_frequency)
+
+self.assertEqual("期待するテキスト（完全一致）", actual_text, "指定時間内に期待テキストになること")</code></pre>
+
+          <h4>部分一致で待つ</h4>
+          <pre><code>actual_text = ""
+timeout = 10
+poll_frequency = 0.5
+end_time = time.time() + timeout
+
+while time.time() < end_time:
+    element = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "テキスト確認対象の識別値")
+    actual_text = str(element.text)
+    if "期待する文字列（部分一致）" in actual_text:
+        break
+    time.sleep(poll_frequency)
+
+self.assertIn("期待する文字列（部分一致）", actual_text, "指定時間内に期待文字列が含まれること")</code></pre>
+
+          <h4>小数点を含む部分一致で待つ</h4>
+          <pre><code>import re
+
+actual_text = ""
+match = None
+timeout = 10
+poll_frequency = 0.5
+end_time = time.time() + timeout
+
+while time.time() < end_time:
+    element = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "テキスト確認対象の識別値")
+    actual_text = str(element.text)
+    match = re.search(r"\d+\.\d+", actual_text)
+    if match:
+        break
+    time.sleep(poll_frequency)
+
+self.assertIsNotNone(match, "指定時間内に小数点を含む数値が表示されること")
+actual_number = float(match.group())
+
+self.assertEqual(28.29, actual_number, f"期待値は28.29、実際の値は{actual_text}です。")</code></pre>
+        </article>
+
+        <div class="assert-grid">
+          <article class="syntax-card">
+            <h4>WebDriverWait：要素が出るまで待つ</h4>
+            <pre><code>element = WebDriverWait(self.driver, 最大待機秒).until(
+    lambda driver: driver.find_element(AppiumBy.ACCESSIBILITY_ID, "識別値")
+)</code></pre>
+          </article>
+
+          <article class="syntax-card">
+            <h4>WebDriverWait：完全一致</h4>
+            <pre><code>WebDriverWait(self.driver, 最大待機秒).until(
+    lambda driver: driver.find_element(AppiumBy.ACCESSIBILITY_ID, "テキスト確認対象の識別値").text == "期待するテキスト"
+)</code></pre>
+          </article>
+
+          <article class="syntax-card">
+            <h4>WebDriverWait：部分一致</h4>
+            <pre><code>WebDriverWait(self.driver, 最大待機秒).until(
+    lambda driver: "期待する部分文字列" in driver.find_element(AppiumBy.ACCESSIBILITY_ID, "テキスト確認対象の識別値").text
+)</code></pre>
+          </article>
+
+          <article class="syntax-card">
+            <h4>上書き確認ダイアログ</h4>
+            <pre><code>try:
+    overwrite = WebDriverWait(self.driver, 5).until(
+        lambda driver: driver.find_element(AppiumBy.ACCESSIBILITY_ID, "1")
+    )
+    overwrite.click()
+except Exception:
+    pass</code></pre>
+          </article>
+        </div>
+      </section>
+
+      <section id="assert-log" class="section">
+        <div class="section-heading">
+          <p class="section-label">Assert / Log</p>
+          <h2>アサートとログ表示</h2>
+        </div>
+
+        <div class="assert-grid">
+          <article class="syntax-card">
+            <h4>含まれているか確認（部分一致）</h4>
+            <pre><code>element = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "識別値")
+self.assertIn("期待する文字列", str(element.text), "失敗時のメッセージ")</code></pre>
+          </article>
+
+          <article class="syntax-card">
+            <h4>True / False の確認</h4>
+            <pre><code>self.assertTrue(条件式, "失敗時メッセージ")
+self.assertFalse(条件式, "失敗時メッセージ")</code></pre>
+          </article>
+
+          <article class="syntax-card">
+            <h4>要素が存在することを確認</h4>
+            <pre><code>self.assertIsNotNone(element, "要素が取得できること")</code></pre>
+          </article>
+
+          <article class="syntax-card">
+            <h4>実際の値を取得</h4>
+            <pre><code>element = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "識別値")
+actual = str(element.text)</code></pre>
+          </article>
+        </div>
+
+        <article class="syntax-card syntax-card--wide">
+          <h3>ログ表示</h3>
+          <pre><code>import logging
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+)
+
+logger = logging.getLogger(__name__)
+
+logger.info("メッセージ")
+logger.debug("メッセージ")
+logger.info("文字列 %s 文字列", 値)</code></pre>
+          <p class="code-note">安定したら <code>INFO</code>、調査したいときは <code>DEBUG</code> にすると細かいログも出せます。</p>
+        </article>
+
+        <article class="syntax-card syntax-card--wide">
+          <h3>要素が見つからない場合に失敗させる</h3>
+          <pre><code>from selenium.common.exceptions import NoSuchElementException
+
+try:
+    element = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "識別値")
+except NoSuchElementException:
+    self.fail("ここに自分で書きたいエラーメッセージ")</code></pre>
+        </article>
+      </section>
+
+      <section id="sample-code" class="section">
+        <div class="section-heading">
+          <p class="section-label">Sample Code</p>
+          <h2>電卓のサンプルコード</h2>
+          <p><code>dentaku_test.py</code> の内容です。</p>
+        </div>
+
+        <article class="syntax-card syntax-card--wide">
+          <pre><code>import unittest
+from selenium import webdriver
+from selenium.webdriver.common.options import BaseOptions
+from selenium.webdriver.remote.client_config import ClientConfig
+from selenium.webdriver.remote.command import Command
+from selenium.webdriver.remote.remote_connection import RemoteConnection
+from selenium.webdriver.support.ui import WebDriverWait
+from appium.webdriver.common.appiumby import AppiumBy
+import os
+import time
+import re
+
+
+class WinAppDriverOptions(BaseOptions):
+    @property
+    def default_capabilities(self):
+        return {}
+
+    def to_capabilities(self):
+        return self._caps.copy()
+    
+class WinAppDriverRemote(webdriver.Remote):
+    def start_session(self, capabilities):
+        response = self.command_executor.execute(
+            Command.NEW_SESSION,
+            {"desiredCapabilities": capabilities}
+        )
+        if response.get("status") not in (0, None):
+            self.error_handler.check_response(response)
+        self.session_id = response.get("sessionId")
+        self.caps = response.get("value", {})
+        if not self.session_id and isinstance(self.caps, dict):
+            self.session_id = self.caps.get("sessionId")
+
+    def _unwrap_value(self, value):
+        if isinstance(value, dict) and "ELEMENT" in value:
+            return self.create_web_element(value["ELEMENT"])
+        return super()._unwrap_value(value)
+    
+class dentaku_test(unittest.TestCase):
+
+    def setUp(self):
+        options = WinAppDriverOptions()
+        options.set_capability("platformName", "Windows")
+        options.set_capability("deviceName", "WindowsPC")
+        options.set_capability("app", "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App")
+
+        client_config = ClientConfig(remote_server_addr="http://127.0.0.1:4723")
+        connection = RemoteConnection(client_config=client_config)
+
+        self.driver = WinAppDriverRemote(
+            command_executor=connection,
+            options=options
+        )
+    def tearDown(self):
+    # アプリケーションを閉じる
+        self.driver.quit()
+
+    def take_screenshot(self):
+        folder_path = os.path.join("dentaku.png")
+        os.makedirs(folder_path, exist_ok=True)
+        self.driver.save_screenshot(folder_path)
+
+
+
+    def test_dentaku(self):
+        # -------- 25/5=5 ----------------------------------------------------------
+        # クリアボタン
+        clearbtn = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "clearButton")
+        clearbtn.click()
+        
+        # 25
+        num2 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "num2Button")
+        num2.click()
+        num5 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "num5Button")
+        num5.click()
+
+        # ÷
+        divided = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "divideButton")
+        divided.click()
+
+        # 5
+        num5 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "num5Button")
+        num5.click()
+
+        # =
+        equal = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "equalButton")
+        equal.click()
+
+        # テキストが期待値になるまで待つ
+        actual_text = ""
+        timeout = 10
+        poll_frequency = 0.5
+        end_time = time.time() + timeout
+
+        while time.time() &lt; end_time:
+            element = self.driver.find_element(
+                AppiumBy.ACCESSIBILITY_ID,
+                "CalculatorResults"
+            )
+
+            actual_text = element.text
+
+            if "5" in actual_text:
+                break
+
+            time.sleep(poll_frequency)
+
+        actual_number = int(''.join(filter(str.isdigit, actual_text)))
+
+        self.assertEqual(
+            5,
+            actual_number,
+            f"期待値は5、実際の値は{actual_text}です。"
+        )
+
+        self.take_screenshot("after")
+        
+    # ---------------------------------------------------------------------------------------------------------------
+
+    # ---------------　通貨　-------------------------------------------------------------------------------------
+
+    # ハンバーガーメニュー
+        hamberger = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID,"TogglePaneButton")
+        hamberger.click()
+
+    # 通貨が出るまで待機
+        WebDriverWait(self.driver, 15).until(
+        lambda driver: driver.find_element(AppiumBy.ACCESSIBILITY_ID, "Currency") # Currency = 通貨
+        )
+
+    # 通貨を選択
+        menu_currency = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID,"Currency")
+        menu_currency.click()
+    
+    #　クリアボタン
+        clear_btn = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID,"ClearEntryButtonPos0")
+        clear_btn.click()
+
+        # 5
+        num5 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "num5Button")
+        num5.click()
+        # 2
+        num2 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "num2Button")
+        num2.click()
+        # 0
+        num0 = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID, "num0Button")
+        num0.click()
+        num0.click()
+
+
+        # テキストが期待値になるまで待つ
+        actual_text = ""
+        timeout = 10
+        poll_frequency = 0.5
+        end_time = time.time() + timeout
+
+        while time.time() &lt; end_time:
+            element = self.driver.find_element(
+                AppiumBy.ACCESSIBILITY_ID,
+                "Value2"
+            )
+
+            actual_text = element.text
+
+            if "5" in actual_text:
+                break
+
+            time.sleep(poll_frequency)
+
+
+        match = re.search(r"\d+\.\d+", actual_text)
+        actual_number = float(match.group())
+
+
+        self.assertEqual(
+            28.29,
+            actual_number,
+            f"期待値は28.29、実際の値は{actual_text}です。"
+        )
+
+
+
+        self.take_screenshot("after")
+
+
+    # ハンバーガーメニュー
+        hamberger = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID,"TogglePaneButton")
+        hamberger.click()
+
+    # 標準が出るまで待機
+        WebDriverWait(self.driver, 15).until(
+        lambda driver: driver.find_element(AppiumBy.ACCESSIBILITY_ID, "Standard") # Standard = 標準
+        )
+
+    # 通貨を選択
+        menu_Standard = self.driver.find_element(AppiumBy.ACCESSIBILITY_ID,"Standard")
+        menu_Standard.click()</code></pre>
+        </article>
+      </section>
+    </div>
+  </main>
+  <a class="page-top-button" href="#top" aria-label="ページ上部へ戻る">↑</a>
+</body>
+
+</html>
