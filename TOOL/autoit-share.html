@@ -1495,7 +1495,9 @@
     .share-page .syntax-card,
     .share-page .content-card,
     .share-page .table-card,
-    .share-page .note { max-width: 720px; }
+    .share-page .note {
+      max-width: 720px;
+    }
 
     .share-page .syntax-card p {
       margin: 12px 0 16px;
@@ -1506,13 +1508,20 @@
     }
 
     .share-page .syntax-card h3,
-    .share-page .syntax-card h4 { line-height: 1.5; }
+    .share-page .syntax-card h4 {
+      line-height: 1.5;
+    }
 
     .share-page .syntax-card ul,
-    .share-page .syntax-card ol { line-height: 1.8; }
+    .share-page .syntax-card ol {
+      line-height: 1.8;
+    }
 
     @media (max-width: 900px) {
-      .share-page .page-shell { grid-template-columns: 1fr; width: min(100% - 32px, 720px); }
+      .share-page .page-shell {
+        grid-template-columns: 1fr;
+        width: min(100% - 32px, 720px);
+      }
     }
   </style>
 </head>
@@ -1651,7 +1660,8 @@ Run("C:\Windows\System32\notepad.exe")</code></pre>
               <li><code>speed = 50〜100</code>：遅い（かなりゆっくり、人が動かす感じに近い）</li>
             </ul>
             <aside class="note">
-              <strong>引数の省略順</strong><br>回数と速度は省略できますが、AutoItでは後ろから順番に省略します。速度だけは省略できますが、回数だけを省略することはできません。</aside>
+              <strong>引数の省略順</strong><br>回数と速度は省略できますが、AutoItでは後ろから順番に省略します。速度だけは省略できますが、回数だけを省略することはできません。
+            </aside>
           </article>
           <article class="syntax-card">
             <h3>コントロール（部品）指定でクリックする（ControlClick）</h3>
@@ -1976,7 +1986,7 @@ Local $folderName = "screenshot_" &amp; @YEAR &amp; @MON &amp; @MDAY
 Local $ssDir = $baseDir &amp; "\\" &amp; $folderName
 DirCreate($ssDir)</code></pre>
             <p><code>DirCreate</code> は、フォルダがないときに作成します。</p>
-            <pre><code>Local $baseDir = "C:\Users\yui.fukushima\Documents\AutoIt\\"
+            <pre><code>Local $baseDir = "スクショを置く親フォルダを作る場所のパス"
 Local $folder = "screenshot_" &amp; @YEAR &amp; @MON &amp; @MDAY
 Local $ssDir = $baseDir &amp; "\\" &amp; $folder
 DirCreate($ssDir)</code></pre>
