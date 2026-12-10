@@ -1400,18 +1400,23 @@ assert diff.getbbox() is None, "画像に相違があります"</pre>
               <h3>HTMLレポートを出力する</h3>
               <p>テスト実行結果をHTMLファイルにまとめる基本形です。<code>pytest-html</code> プラグインが実行環境にインストールされている必要があります。</p>
               <h4>基本形（PowerShell・コマンドプロンプト共通）</h4>
-              <pre
-                class="code">pytest 実行したいファイル名.py 実行したいファイル名.py 実行したいファイル名.py --html=出力するHTMLのファイル名.html --self-contained-html</pre>
-              <h4>今回のTrustBankの場合</h4>
-              <pre
-                class="code">pytest BK001_TrustBank.py BK002_TrustBank.py BK003_TrustBank.py BK004_TrustBank.py BK005_TrustBank.py BK006_TrustBank.py BK008_TrustBank.py BK009_TrustBank.py BK010_TrustBank.py BK011_TrustBank.py BK012_TrustBank.py BK013_TrustBank.py BK014_TrustBank.py BK015_TrustBank.py BK016_TrustBank.py BK017_TrustBank.py BK018_TrustBank.py BK019_TrustBank.py BK020_TrustBank.py BK021_TrustBank.py BK022_TrustBank.py EX01_TrustBank.py EX03_TrustBank.py EX04_TrustBank.py EX07_TrustBank.py EX08_TrustBank.py EX10_TrustBank.py LAY02_TrustBank.py LAY03_TrustBank.py --html=TrustBank_Report.html --self-contained-html</pre>
-              <div class="callout warn">1行で入力すればPowerShell・コマンドプロンプトのどちらでも使えます。</span></div>
-              <ul>
-                <li><code>pytest</code>：指定したテストファイルを実行します。</li>
-                <li><code>--html=ファイル名.html</code>：実行結果をHTMLレポートとして出力します。</li>
-                <li><code>--self-contained-html</code>：画像などのレポート資材をHTMLファイル内に含めます。</li>
-              </ul>
-            </div>
+              <div class="template-code-wrap"><button class="copy-code" type="button"
+                  aria-label="conftest.pyのコードをコピー">コードをコピー</button><span class="copy-status" aria-live="polite"></span>
+                <pre
+                  class="code">pytest 実行したいファイル名.py 実行したいファイル名.py 実行したいファイル名.py --html=出力するHTMLのファイル名.html --self-contained-html</pre>
+                <h4>今回のTrustBankの場合</h4>
+                <div class="template-code-wrap"><button class="copy-code" type="button"
+                    aria-label="conftest.pyのコードをコピー">コードをコピー</button><span class="copy-status"
+                    aria-live="polite"></span>
+                  <pre
+                    class="code">pytest BK001_TrustBank.py BK002_TrustBank.py BK003_TrustBank.py BK004_TrustBank.py BK005_TrustBank.py BK006_TrustBank.py BK008_TrustBank.py BK009_TrustBank.py BK010_TrustBank.py BK011_TrustBank.py BK012_TrustBank.py BK013_TrustBank.py BK014_TrustBank.py BK015_TrustBank.py BK016_TrustBank.py BK017_TrustBank.py BK018_TrustBank.py BK019_TrustBank.py BK020_TrustBank.py BK021_TrustBank.py BK022_TrustBank.py EX01_TrustBank.py EX03_TrustBank.py EX04_TrustBank.py EX07_TrustBank.py EX08_TrustBank.py EX10_TrustBank.py LAY02_TrustBank.py LAY03_TrustBank.py --html=TrustBank_Report.html --self-contained-html</pre>
+                  <div class="callout warn">1行で入力すればPowerShell・コマンドプロンプトのどちらでも使えます。</span></div>
+                  <ul>
+                    <li><code>pytest</code>：指定したテストファイルを実行します。</li>
+                    <li><code>--html=ファイル名.html</code>：実行結果をHTMLレポートとして出力します。</li>
+                    <li><code>--self-contained-html</code>：画像などのレポート資材をHTMLファイル内に含めます。</li>
+                  </ul>
+                </div>
       </section>
 
       <section id="flow" class="guide-section">
