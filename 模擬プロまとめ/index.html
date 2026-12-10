@@ -1430,6 +1430,25 @@ assert diff.getbbox() is None, "画像に相違があります"</pre>
           <pre class="code">http://localhost:8000/TrustBank_Report.html</pre>
           <p>※ <code>ファイル名.html</code> は、実際に出力したHTMLレポートのファイル名に置き換えてください。</p>
         </div>
+        <div class="search-item">
+          <h3>HTMLレポートを出力する（TypeScript版）</h3>
+          <p>Playwright Testに標準で用意されているHTML Reporterを使用します。</p>
+          <h4>① テストを実行してHTMLレポートを出力する</h4>
+          <h4>特定のファイルだけ実行する場合</h4>
+          <pre class="code">npx playwright test ファイル名.spec.ts --reporter=html</pre>
+          <h4>すべてのテストファイルを実行する場合</h4>
+          <pre class="code">npx playwright test --reporter=html</pre>
+          <h4>ポイント</h4>
+          <ul>
+            <li><code>npx playwright test</code>：指定したテストを実行します。</li>
+            <li><code>--reporter=html</code>：実行結果をHTMLレポートとして出力します。</li>
+            <li>レポートは通常、<code>playwright-report</code> フォルダに出力されます。</li>
+          </ul>
+          <h4>② HTMLレポートを開く</h4>
+          <pre class="code">npx playwright show-report</pre>
+          <p>ブラウザが起動し、HTMLレポートが表示されます。</p>
+          <p class="small-note">※ TypeScript版では、通常、手動でローカルサーバーを起動する必要はありません。</p>
+        </div>
       </section>
 
       <section id="flow" class="guide-section">
