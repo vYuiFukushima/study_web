@@ -242,8 +242,21 @@ class テスト名(object):
         # 文字入力
         page.fill("セレクタ", "入力したい文字")
 
+        # 入力欄の名前で探して入力
+        page.get_by_label("ラベル（項目名）").fill("入力したい文字")
+
+
         # クリック
         page.click("セレクタ")
+
+        #テキストで探してクリック
+        page.get_by_text("表示されているテキスト").click()
+        
+        #ボタンの名前で探してクリック
+        page.get_by_role("button", name="追加").click()
+
+
+
 
         # チェックボックスを選択
         page.check("セレクタ")
@@ -429,6 +442,21 @@ assert "登録完了" in message</code></pre>
     page.locator("#loading")
 ).not_to_be_visible()</code></pre>
             </section>
+
+            <section class="syntax-card">
+              <h4>テキストが一致しているか確認</h4>
+
+              <pre><code></code>
+        # 例「正解率：60%」が表示されているか確認
+        expect(
+            page.locator("#final-score")
+        ).to_have_text("正解率：60%")
+        result = page.locator("#final-score").inner_text()
+        print(result,"が表示されています。")
+</code></pre>
+            </section>
+
+
           </div>
         </article>
 
@@ -546,7 +574,7 @@ class TestHotelPlanisphere(object):
         page.click("#submit-button")
 
         # スクリーンショットの保存
-        page.screenshot(path="スクリーンショットのパス")
+        page.screenshot(path=r"スクリーンショットのパス\●●.png")
 </code></pre>
 
           <div>

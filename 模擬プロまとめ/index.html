@@ -1,0 +1,2759 @@
+<!doctype html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="模擬プロジェクト160 Pythonファイルからまとめた、Playwright応用テスト実践ガイド">
+  <title>Playwright 実践コードガイド | 模擬プロジェクト</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="brand" href="#top"><span class="brand-mark">PW</span><span>PLAYWRIGHT<small>PLAYWRIGHT ·
+            PYTHON</small></span></a>
+      <label class="search-label" for="site-search">資料内を検索</label>
+      <div class="search-box"><span aria-hidden="true">⌕</span><input id="site-search" type="search"
+          placeholder="例: enumerate / import / 差分" autocomplete="off"></div>
+      <p class="search-count" id="search-count" aria-live="polite">全セクションを表示中</p>
+      <nav id="toc" aria-label="目次">
+        <a href="#structure">00　プロジェクト構成</a>
+        <a href="#lists">01　配列・for文</a>
+        <a href="#imports">02　import・テスト連携</a>
+        <a href="#images">03　Pillow画像比較</a>
+        <a href="#suite">04　テスト実行・組み合わせ</a>
+        <a href="#flow">05　条件分岐・例外</a>
+        <a href="#design">06　関数・クラス・PageObject</a>
+        <a href="#fixtures">07　Fixture・共通処理</a>
+        <a href="#patterns">08　書き方の比較</a>
+        <a href="#lookup">09　やりたいことから探す</a>
+        <a href="#pitfalls">10　エラー・注意点</a>
+        <a href="#templates">11　Playwrightの4つのひな形</a>
+      </nav>
+      <div class="sidebar-foot">調査日 <time datetime="2026-12-09">2026-12-09</time><br>対象: practiceproject</div>
+    </aside>
+
+    <main id="top">
+      <header class="hero">
+        <div class="eyebrow"><span class="pulse"></span> REPOSITORY FIELD GUIDE</div>
+        <h1>模擬プロジェクト<br><em>Playwright コード</em></h1>
+        <p class="hero-lead">基本操作の説明ではなく、複数データ・複数ファイル・画像比較・Fixtureをどう組み立てているかを、実在するコードをたどって理解するための資料です。</p>
+        <div class="hero-tags"><span>Python / pytest</span><span>PageObject</span><span>Pillow</span></div>
+      </header>
+
+      <section id="structure" class="guide-section">
+        <div class="section-heading"><span class="section-no">00</span>
+          <div>
+            <p class="kicker">PROJECT MAP</p>
+            <h2>フォルダ構成とファイルの役割</h2>
+          </div>
+        </div>
+        <div class="search-item">
+          <div class="tree">
+            <pre>practiceproject/
+├─ 01_銀行系_受講者配布用/
+│  ├─ BK001_TrustBank.py ... EX08_TrustBank.py / EX10_TrustBank.py
+│  ├─ conftest.py
+│  ├─ pages/  (transfer.py, confirm.py, preparation.py, ...)
+│  ├─ screenshot/
+│  └─ 久末/・奥本/・福島/  (受講者別のテストとpages)
+├─ 02_暗号資産_受講者配布用/
+│  ├─ CC001_BitBridge.py ... EX08_BitBridge.py / EX10_BitBridge.py
+│  ├─ conftest.py / pages/
+│  └─ 00.実行/
+├─ 03_クラウドストレージ系受講者配布用/
+│  ├─ CS001_cloud_storage.py ... / conftest.py / pages/
+├─ 05_IoTスマートデバイス系_受講者配布用/
+│  ├─ IO001_HomePulse.py ... EX10_HomePulse.py
+│  ├─ conftest.py / pages/
+└─ 各分野のテスト・PageObject・Fixture</pre>
+          </div>
+          <p>多くのテストファイルが「シナリオ・テストデータ・期待値」を持ち、DOM操作は同じ領域の <code>pages</code> 配下へ委譲します。各領域の <code>conftest.py</code>
+            はローカルHTMLのURLと失敗時スクリーンショット処理を共有します。アプリHTMLは各領域直下にあります。</p>
+          <div class="flow"><span>pytest test
+              method</span><i>calls</i><span>PageObject(page)</span><i>operates</i><span>page / local
+              app</span><i>asserts</i><span>ConfirmPageObject / expect</span></div>
+          <div class="reference-cards">
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT</span><span
+                  class="reference-purpose">テストとPageObject</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/EX01_HomePulse.py">EX01_HomePulse.py</a>
+              </h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_EX01_TCID_HomePulse</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>24～28行目、32～58行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>テストから複数PageObjectを生成</li>
+                  <li>テストデータ、操作、期待値を組み合わせる</li>
+                </ul>
+              </div>
+
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT</span><span
+                  class="reference-purpose">PageObject設計</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/pages/TransactionPage.py">TransactionPage.py</a>
+              </h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用/pages</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>Transaction</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>__init__, input_temperature</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>8～9行目、32～35行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>Pageをself.pageに保持</li>
+                  <li>引数で受けた温度を画面へ入力する共通操作</li>
+                </ul>
+              </div>
+
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT</span><span
+                  class="reference-purpose">スクリーンショット</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/pages/confirm.py">confirm.py</a></h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用/pages</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>ConfirmPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>take_screenshot</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>8～29行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>日付別の保存先フォルダを用意</li>
+                  <li>フルページ撮影後、画像Pathを返す</li>
+                </ul>
+              </div>
+
+            </article>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>ファイル間の関係（IoT例）</h3>
+          <pre class="code">EX01_HomePulse.py
+  ├─ from pages.TransactionPage import Transaction
+  ├─ from pages.confirm import ConfirmPageObject
+  ├─ from pages.preparation import Preparation
+  └─ page / browser_start はpytest fixtureから受け取る
+
+conftest.py
+  ├─ browser_start: 同じフォルダのHTMLをfile:// URLへ変換
+  └─ pytest_runtest_makereport: call失敗時にConfirmPageObjectで撮影
+
+pages/confirm.py
+  └─ take_screenshot(...) -> 保存したPathを返す</pre>
+          <p>Bank・Crypto・IoTの各 <code>pages</code> は同じ名前のモジュール（例:
+            <code>pages.confirm</code>）を持つ別実装です。別アプリ領域を混在させて実行すると、同じトップレベルの <code>pages</code>
+            が衝突する可能性があります。原則として対象領域へ移動し、その領域のpytestとして実行します。</p>
+        </div>
+      </section>
+
+      <section id="lists" class="guide-section">
+        <div class="section-heading"><span class="section-no">01</span>
+          <div>
+            <p class="kicker">DATA-DRIVEN TESTS</p>
+            <h2>配列（list）とfor文</h2>
+          </div>
+        </div>
+        <div class="search-item">
+          <div class="badge-row"><span class="badge actual">実例</span><b>複数の入力値を同じ操作で処理</b></div>
+          <pre class="code"><span class="comment"># EX08_HomePulse.py の例</span>
+temperature_list = ["28", "29", "30"]
+
+for temperature in temperature_list:
+    transaction_page.input_temperature(temperature)</pre>
+          <p><code>temperature_list</code>
+            に文字列の入力例を順序付きで置き、forの各周回で1件を取り出してPageObjectへ渡します。リストは0番から始まりますが、この形ではインデックスを使わず値そのものを処理します。</p>
+          <ol class="steps">
+            <li>データをリストに用意。</li>
+            <li>forが先頭から1値ずつ変数に代入。</li>
+            <li><code>input_temperature</code> が入力・送信。</li>
+            <li>全要素を処理したら次の行へ進む。</li>
+          </ol>
+          <p><b>用途:</b> 上限・境界・不正値など複数データに対して同じ操作を繰り返すテスト。各値ごとに状態を戻す必要があるなら、ループ内でreload/resetを行うなど独立性を設計します。</p>
+          <div class="reference-cards">
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT</span><span
+                  class="reference-purpose">配列・for文で複数入力</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/EX08_HomePulse.py">EX08_HomePulse.py</a>
+              </h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_EX08_HomePulse</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>17行目、38～39行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>温度リストの定義</li>
+                  <li>forで繰り返し、PageObjectへ値を渡す</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">BitBridge｜暗号資産</span><span
+                  class="reference-purpose">数量リストを反復</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/02_暗号資産_受講者配布用/EX08_BitBridge.py">EX08_BitBridge.py</a></h4>
+              <p class="reference-folder">📁 02_暗号資産_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_EX08_BitBridge</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>18行目、36～40行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>BTC数量リストの定義</li>
+                  <li>各数量を入力し注文処理を繰り返す</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">TrustBank｜銀行</span><span
+                  class="reference-purpose">金額リストを反復</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/01_銀行系_受講者配布用/EX08_TrustBank.py">EX08_TrustBank.py</a></h4>
+              <p class="reference-folder">📁 01_銀行系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_EX08_01_TrustBank</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>13～15行目、38～56行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>金額3件の定義</li>
+                  <li>口座・金額・OTP入力と振込を反復</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="search-item">
+          <div class="badge-row"><span class="badge actual">実例</span><b>enumerateで位置に応じて分岐する</b></div>
+          <pre class="code">temperature_list = ["28", "29", "30"]
+
+for i, temperature in enumerate(temperature_list):
+    if i > 0:
+        page.reload()
+    transaction_page.input_temperature(temperature)
+    if i &lt; 2:
+        expect(page.locator("#acTempText")).to_have_text(temperature + "℃")
+    else:
+        expect(page.get_by_text(error_msg)).to_be_visible()</pre>
+          <p><code>enumerate(list)</code> は「インデックス, 値」の組を返します。ここでは2件目以降にページを再読み込みし、先頭2件は正常値、最後はエラー値として期待結果を切り替えます。</p>
+          <div class="callout warn"><b>改善時の注意</b><span><code>i &lt; 2</code>
+              は「リストの先頭2件」という前提を数字に固定しています。データ件数を変えるなら意図が崩れます。正常ケースと異常ケースを分ける、または <code>len(temperature_list) - 1</code>
+              で最終件を判断するなど、ケースの意味を明示してください。状態を共有したまま処理しないかも確認します。</span></div>
+          <div class="reference-cards">
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT</span><span
+                  class="reference-purpose">enumerate・if/else</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/EX01_HomePulse.py">EX01_HomePulse.py</a>
+              </h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_EX01_TCID_HomePulse</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>16行目、41～58行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>enumerateでインデックスと温度を取得</li>
+                  <li>位置によりreloadと期待結果を切替</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">BitBridge｜暗号資産</span><span
+                  class="reference-purpose">enumerate・条件分岐</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/02_暗号資産_受講者配布用/EX01_BitBridge.py">EX01_BitBridge.py</a></h4>
+              <p class="reference-folder">📁 02_暗号資産_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_EX01_BitBridge</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>17行目、39～55行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>数量の境界値を順番に処理</li>
+                  <li>インデックスで正常・異常の期待値を切替</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="search-item">
+          <div class="badge-row"><span class="badge actual">実例</span><b>タプルの期待値とenumerateで複数行を検証</b></div>
+          <pre class="code">expected_transactions = [
+    ("¥-20,000", "残高 ¥1,970,000"),
+    ("¥-10,000", "残高 ¥1,990,000"),
+]
+
+for index, (amount, balance) in enumerate(expected_transactions):
+    row = confirm_page.transaction_rows.nth(index)
+    expect(row).to_contain_text(amount)
+    expect(row).to_contain_text(balance)</pre>
+          <p>各リスト要素は2つ組のタプルです。forの左辺でタプルを <code>amount</code> と <code>balance</code>
+            に分解し、インデックスに対応する行を選んで複数の期待値を確認します。画面の表示順とデータ配列の順番を揃えてください。</p>
+          <div class="reference-cards">
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">TrustBank｜銀行</span><span
+                  class="reference-purpose">複数行を照合</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/01_銀行系_受講者配布用/BK018_TrustBank.py">BK018_TrustBank.py</a></h4>
+              <p class="reference-folder">📁 01_銀行系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_BK018_TrustBank</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>26～29行目、83～88行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>tuple listに期待取引を格納</li>
+                  <li>enumerateのindexで明細行を選択し、金額・残高を確認</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">TrustBank｜銀行 PageObject</span><span
+                  class="reference-purpose">複数行Locator</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/01_銀行系_受講者配布用/pages/confirm.py">confirm.py</a></h4>
+              <p class="reference-folder">📁 01_銀行系_受講者配布用/pages</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>ConfirmPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>__init__</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>18～19行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>transaction_rows Locatorの定義</li>
+                  <li>nth(index)で取引行を選ぶ元のLocator</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">TrustBank｜奥本</span><span
+                  class="reference-purpose">同じ明細検証</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/01_銀行系_受講者配布用/奥本/BK018_TrustBank.py">BK018_TrustBank.py</a>
+              </h4>
+              <p class="reference-folder">📁 01_銀行系_受講者配布用/奥本</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_BK018_TrustBank</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>26～29行目、83～88行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>配布者版と同じ期待値配列・行単位の照合</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="search-item">
+          <div class="badge-row"><span class="badge actual">実例</span><b>空リストへ結果を集め、後で照合する</b></div>
+          <pre class="code">Order_history = []
+Available_list = []
+count_list = []
+
+for i in range(2):
+    # 1取引を実行し、画面から各値を読む
+    Available_list.append(Available)
+    Order_history.append(history)
+    count_list.append(count)
+
+count_first = count_list[0]
+count_second = count_list[1]
+assert [count_before, count_first, count_second] == [0, 1, 2]</pre>
+          <p><code>[]</code> は空リスト、<code>append(value)</code> は末尾への追加です。ループ内で観測値を蓄積し、後から特定回の値を取り出したり、並べて期待値と比較したりできます。
+          </p>
+          <div class="callout warn"><b>添字に注意</b><span>最初の要素は <code>[0]</code>、2番目は <code>[1]</code>。配列が短い場合は
+              <code>IndexError</code> になります。繰り返し回数と追加件数の関係を確認しましょう。また既存の <code>EX04_BitBridge.py</code> (L94–99) は
+              <code>second_total</code> を計算していますが比較行も <code>first_total</code>
+              になっています。似た変数のコピーミスがないか、期待値行と変数を一対一で照らしてください。</span></div>
+          <div class="reference-cards">
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">BitBridge｜暗号資産</span><span
+                  class="reference-purpose">配列に結果を蓄積</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/02_暗号資産_受講者配布用/EX04_BitBridge.py">EX04_BitBridge.py</a></h4>
+              <p class="reference-folder">📁 02_暗号資産_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_EX04_BitBridge</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>46～72行目、76～99行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>空リストとappendで観測結果を収集</li>
+                  <li>添字で値を取り出し、合計・件数を照合</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="search-item">
+          <div class="badge-row"><span class="badge template">学習用ひな形</span><b>辞書をリストに入れて、キー名で値を読む</b></div>
+          <pre class="code">cases = [
+    {"name": "通常温度", "input": "28", "expected": "28℃"},
+    {"name": "上限値", "input": "30", "expected": "30℃"},
+]
+
+for case in cases:
+    transaction_page.input_temperature(case["input"])
+    expect(page.locator("#acTempText")).to_have_text(case["expected"])
+    print(case["name"])</pre>
+          <p>キーは文字列で指定し、値は <code>case["input"]</code> のように取得します。存在しないキーは
+            <code>KeyError</code>。必須キーを揃え、間違った綴りがないようにします。プロジェクト内のPythonテストで辞書データセットや <code>.items()</code>
+            の使用は確認できません。この例は実例ではなく、実在する温度リストテストを拡張するための形です。複数ボタンのループもPythonテストでは未確認です。IoTの
+            <code>Transaction.click_lock_unlock_Btn(lock)</code> はボタン名を引数にできますが、実例では個別に1回ずつ呼びます。</p>
+          <div class="reference-cards">
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT</span><span
+                  class="reference-purpose">辞書ひな形の参考</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/EX01_HomePulse.py">EX01_HomePulse.py</a>
+              </h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_EX01_TCID_HomePulse</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>16行目、41～58行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>実コードのリスト・ループ・入力・期待値</li>
+                  <li>辞書への置き換えはこの実例を基にした学習用提案</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="search-item">
+          <div class="badge-row"><span class="badge template">学習用ひな形</span><b>zip・二重for・要素の連続操作・リストを引数に渡す</b></div>
+          <pre class="code"># zip: 同じ位置のデータを対にする（短い方の長さで止まる）
+inputs = ["28", "30"]
+expected = ["28℃", "30℃"]
+for value, want in zip(inputs, expected):
+    transaction_page.input_temperature(value)
+    expect(result_locator).to_have_text(want)
+
+# ボタン名のリストから順番に操作（この形は現行テストに未確認）
+button_names = ["施錠", "解錠"]
+for button_name in button_names:
+    page.get_by_role("button", name=button_name).click()
+
+# 二重for: 各項目に複数の期待テキストを確認する例
+for row in rows:
+    for expected_text in row_expected_texts:
+        expect(row).to_contain_text(expected_text)
+
+# リストを関数へ渡す
+def enter_values(transaction_page, values):
+    for value in values:
+        transaction_page.input_temperature(value)</pre>
+          <p><code>zip</code>
+            は対応する位置の要素をまとめますが、長さが違うと短い方に合わせて余りを捨てます。必要なら長さを先にassertします。二重forは処理回数が掛け算になり、失敗箇所が分かりにくくなるため、本当に全組み合わせが必要な場合だけ使います。調査したPythonファイルでは
+            <code>zip</code>・二重for・リストを引数として受け取る共通関数の実例は見つかりませんでした。</p>
+          <div class="reference-cards">
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT PageObject</span><span
+                  class="reference-purpose">共通入力の呼び出し</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/pages/TransactionPage.py">TransactionPage.py</a>
+              </h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用/pages</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>Transaction</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>input_temperature</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>32～35行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>単一の温度引数を受け取るPOMメソッド</li>
+                  <li>リストを処理する共通関数から繰り返し呼べる設計</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="search-item">
+          <div class="badge-row"><span class="badge template">学習用ひな形</span><b>件数で処理方針を切り替える</b></div>
+          <pre class="code">if not cases:
+    raise ValueError("テストデータが空です")
+elif len(cases) == 1:
+    run_case(cases[0])
+else:
+    for case in cases:
+        run_case(case)</pre>
+          <p>件数判定には <code>len(cases)</code> を使えます。Python実例では <code>range(2)</code>
+            等の固定回数はありますが、配列の件数を条件にした処理分けは確認できません。空リストで添字アクセスしないこと、件数が増えても想定通りかを試してください。</p>
+        </div>
+      </section>
+
+      <section id="imports" class="guide-section">
+        <div class="section-heading"><span class="section-no">02</span>
+          <div>
+            <p class="kicker">MODULES & TEST REUSE</p>
+            <h2>import・別ファイルのテスト連携</h2>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>基本形と実プロジェクトのimport</h3>
+          <pre class="code"># クラスを指定して取り込む（実プロジェクトで最も多い）
+from pages.transfer import Transfer
+from pages.confirm import ConfirmPageObject
+
+# モジュール全体を取り込む（Python標準ライブラリの例）
+import re
+
+# 名前を短く・区別しやすくする
+from IO001_HomePulse import TestPageObject as IO001Test</pre>
+          <p><code>from module import Name</code> は指定したクラス・関数名で直接使えます。<code>import module</code> は
+            <code>module.Name</code> 形式です。<code>as</code> は別名で、同名クラスが複数ファイルにある際の区別に役立ちます。PageObjectは通常
+            <code>pages.&lt;module&gt;</code> からimportします。</p>
+          <div class="reference-cards">
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT</span><span
+                  class="reference-purpose">PageObjectをimport</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/EX01_HomePulse.py">EX01_HomePulse.py</a>
+              </h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_EX01_TCID_HomePulse</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>1～5行目、24～28行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>from ... import ... によるPageObject / expect import</li>
+                  <li>importしたクラスをpage引数で生成</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT</span><span
+                  class="reference-purpose">テストクラスに別名</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/EX10_HomePulse.py">EX10_HomePulse.py</a>
+              </h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_EX10_HomePulse</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>5～8行目、17～34行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>IO001/IO002/IO003のTestPageObjectを別名import</li>
+                  <li>別名クラスからテストメソッドを呼び出す</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">TrustBank｜銀行</span><span
+                  class="reference-purpose">テストクラスをimport</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/01_銀行系_受講者配布用/EX10_TrustBank.py">EX10_TrustBank.py</a></h4>
+              <p class="reference-folder">📁 01_銀行系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_EX10_TrustBank</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>6～8行目、17～43行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>BK001～BK003テストクラスを別名import</li>
+                  <li>回帰テスト内で順番に直接呼び出す</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">BitBridge｜暗号資産</span><span
+                  class="reference-purpose">重複importの例</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/02_暗号資産_受講者配布用/EX04_BitBridge.py">EX04_BitBridge.py</a></h4>
+              <p class="reference-folder">📁 02_暗号資産_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_EX04_BitBridge</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>1～6行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>from importの並び</li>
+                  <li>Transactionが2回importされている記述例</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="search-item">
+          <div class="badge-row"><span class="badge actual">実例: テストメソッドを直接呼び出す</span><b>IO002はIO001を前提条件として再利用</b></div>
+          <pre class="code">from IO001_HomePulse import TestPageObject as IO001Test
+
+class TestPageObject:
+    def test_IO002_HomePulse(self, page, browser_start):
+        page.goto(browser_start)
+        IO001Test().test_IO001_HomePulse(page, browser_start)
+        expect(page.locator("#appLockState")).to_have_text("施錠済")
+        # 続いて、このテスト独自の解錠操作・期待結果を行う</pre>
+          <p>別モジュールのクラスを作り、メソッドをPython関数として直接実行しています。呼び出し先に <code>page</code> と <code>browser_start</code>
+            を引数として渡しています。pytestが呼び出し先を別テストケースとして実行しているのではありません。呼び出し先のstepは呼び出し元の同じテスト実行・同じpageの中で動きます。</p>
+          <div class="callout warn">
+            <b>Fixtureと失敗結果の注意</b><span>通常、fixture引数をpytestが注入するのは収集されたテスト関数です。別テストメソッドを直接呼ぶとfixtureの再注入、独立したテスト結果、別のsetup/teardownは起きません。渡したpageの状態も共有されます。呼び出し先に失敗すれば呼び出し元が失敗します。前提手順の再利用なら、テストメソッドではなく通常のヘルパー関数/PageObjectへ切り出す設計を検討してください。</span>
+          </div>
+          <div class="reference-cards">
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT</span><span
+                  class="reference-purpose">他テストを直接呼び出し</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/IO002_HomePulse.py">IO002_HomePulse.py</a>
+              </h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_IO002_HomePulse</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>6行目、15行目、31～34行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>from ... import ... asでIO001を別名import</li>
+                  <li>IO001のtestメソッドをpage・URL引数付きで直接呼び出す</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">BitBridge｜暗号資産</span><span
+                  class="reference-purpose">前提テストを呼び出し</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/02_暗号資産_受講者配布用/CC011_BitBridge.py">CC011_BitBridge.py</a></h4>
+              <p class="reference-folder">📁 02_暗号資産_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_CC011_BitBridge</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>5行目、14行目、26～27行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>CC001のTestPageObjectをalias import</li>
+                  <li>CC001のテストを前提として同一pageで実行</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="search-item">
+          <div class="badge-row"><span class="badge actual">実例: 1テストから複数テストを実行</span><b>EX10は回帰用scenarioを明示的に連結</b>
+          </div>
+          <pre class="code">from IO001_HomePulse import TestPageObject as IO001Test
+from IO002_HomePulse import TestPageObject as IO002Test
+from IO003_HomePulse import TestPageObject as IO003Test
+
+def test_EX10_HomePulse(self, page, browser_start):
+    page.goto(browser_start)
+    IO001Test().test_IO001_HomePulse(page, browser_start)
+    IO002Test().test_IO002_HomePulse(page, browser_start)
+    IO003Test().test_IO003_HomePulse(page, browser_start)
+    self.execute_EX10_HomePulse_IO001(page, browser_start)
+    self.execute_EX10_HomePulse_IO002(page, browser_start)
+    self.execute_EX10_HomePulse_IO003(page, browser_start)</pre>
+          <p>
+            この順番はコード上の呼び出し順に決まります。EX10自身はpytestから1ケースとして収集され、各メソッドの独立したpass/fail数には分かれません。DB/画面状態の継続、途中失敗時に後続が実行されないこと、戻り値なしの副作用依存に注意します。銀行のEX10もBK001〜BK003をimportし、続けて補助メソッドを呼び出します。
+          </p>
+          <div class="reference-cards">
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT</span><span
+                  class="reference-purpose">複数テストとhelperを組み合わせる</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/EX10_HomePulse.py">EX10_HomePulse.py</a>
+              </h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_EX10_HomePulse; execute_EX10_HomePulse_IO001/IO002/IO003</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>17～47行目、51行目、92行目、125行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>3テストをaliasでimportして明示順に実行</li>
+                  <li>同じテストクラスのhelperメソッドを続けて呼ぶ</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">TrustBank｜銀行</span><span
+                  class="reference-purpose">回帰シナリオ</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/01_銀行系_受講者配布用/EX10_TrustBank.py">EX10_TrustBank.py</a></h4>
+              <p class="reference-folder">📁 01_銀行系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_EX10_TrustBank; execute_EX10_TrustBank_BK001/BK002/BK003</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>17～43行目、45行目、114行目、168行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>BK001～BK003を直接呼び出す</li>
+                  <li>続けてBuild 1.1検証用helperを実行</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>pytest収集との違い・import時の落とし穴</h3>
+          <ul>
+            <li><b>収集:</b> pytestは指定ファイルを読み込み、設定されたファイル名パターン、<code>Test*</code> クラス、<code>test_*</code>
+              関数・メソッド等からテスト項目を作ります。プロジェクト名は <code>BK001_TrustBank.py</code> 等で標準の <code>test_*.py</code>
+              に一致しないため、何も設定せずルートから <code>pytest</code> を呼んだときの自動発見を前提にせず、対象ファイルを明示するか <code>pytest --collect-only</code>
+              で確かめます。</li>
+            <li><b>直接呼び出し:</b> <code>OtherTest().test_x(page, browser_start)</code> は通常のPython呼び出し。別テスト結果としては集計されません。
+            </li>
+            <li><b>import:</b> 読み込まれるだけでテストメソッドが自動実行されるわけではありません。モジュール直下に操作コードを書かないこと。import時にクラス定義・関数定義以上の副作用を持たせないこと。
+            </li>
+            <li><b>別名:</b> <code>TestPageObject</code> を <code>IO001Test</code>
+              にalias。pytestがimport先クラスを別の収集対象として扱う誤解を避けるため、import名を <code>Test...</code> にしないのが無難です。</li>
+            <li><b>実行場所:</b> <code>pages.*</code> と同階層のプロジェクトフォルダを起点に実行する既存配置です。別階層からの実行、重複する <code>pages</code>
+              名、循環importで <code>ModuleNotFoundError</code> / 誤ったモジュール読込が起きないか確認します。</li>
+            <li><b>相対import:</b> 実コードは <code>from pages.confirm import ...</code> や
+              <code>from IO001_HomePulse import ...</code> のようなimportです。<code>from .pages import ...</code>
+              のようなドット相対importは確認できませんでした。相対importへ変えるならpackage構成とpytest起動位置も合わせて変更・検証します。</li>
+          </ul>
+          <div class="callout"><b>直接呼び出しより安全な代替</b><span>共有したい「前提準備」を <code>def prepare_locked_state(page): ...</code>
+              のような普通の関数へ分け、各テストがその関数を呼びます。独立したテストとして実行・集計したいケースは、それぞれをpytestに収集させる設計にします。</span></div>
+        </div>
+      </section>
+
+      <section id="images" class="guide-section">
+        <div class="section-heading"><span class="section-no">03</span>
+          <div>
+            <p class="kicker">VISUAL REGRESSION</p>
+            <h2>Pillowによる画像差分比較</h2>
+          </div>
+        </div>
+        <div class="search-item">
+          <p>同じ処理の画像比較は4ファイルで確認しました。処理はほぼ共通で、画像比較を共通ヘルパーへ抽出してはいません。</p>
+          <div class="flow image-flow"><span>操作前
+              screenshot</span><i>Path</i><span>操作実施・reset/reload</span><i>撮影</i><span>操作後 screenshot</span><i>open +
+              RGB</i><span>ImageChops.difference</span><i>threshold</i><span>getbbox()判定</span></div>
+          <pre class="code">from PIL import Image, ImageChops
+
+before_img = confirm_page.take_screenshot("Before", "比較用")
+# ... UI操作、初期化/reload ...
+after_img = confirm_page.take_screenshot("After", "比較用")
+
+before = Image.open(before_img).convert("RGB")
+after = Image.open(after_img).convert("RGB")
+diff = ImageChops.difference(before, after)
+diff = diff.convert("RGB").split()
+diff = ImageChops.lighter(ImageChops.lighter(diff[0], diff[1]), diff[2])
+diff = diff.point(lambda x: 255 if x &gt; 2 else 0)
+assert diff.getbbox() is None, "画像に相違があります"</pre>
+          <ol class="steps">
+            <li><b>撮影:</b> <code>ConfirmPageObject.take_screenshot</code> がフルページPNGを保存しPathを返す。</li>
+            <li><b>元・先を読む:</b> <code>Image.open(path)</code> で比較対象を開き <code>convert("RGB")</code> で色モードを揃える。</li>
+            <li><b>差を計算:</b> <code>ImageChops.difference</code> は各ピクセル・各チャンネルの絶対差を画像として返す。</li>
+            <li><b>RGBを1枚へ:</b> splitでR/G/Bに分け、lighterを2回使ってチャンネル間の最大差を残す。</li>
+            <li><b>許容差:</b> <code>point</code> で差分値2以下を0、2より大きい値を255へ2値化。</li>
+            <li><b>判定:</b> <code>getbbox()</code> は非ゼロ領域の外接矩形を返す。<code>None</code> なら残差ゼロで一致、矩形があれば不一致としてassertが失敗。</li>
+          </ol>
+          <div class="callout warn">
+            <b>実コードにない処理を混同しない</b><span>今回確認した4ファイルでは画像サイズ比較・crop・領域限定比較・差分画像の保存はありません。<code>convert("RGB")</code>
+              はサイズを揃えません。寸法違いでは <code>ImageChops.difference</code> が例外になるため、堅牢化するなら
+              <code>before.size == after.size</code>
+              を先に検証します。日時・アニメーション・アンチエイリアスも差分要因です。しきい値2はプロジェクト実例の値であり、目的を確認せず緩めないこと。</span></div>
+          <div class="reference-cards">
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT</span><span
+                  class="reference-purpose">スクリーンショット差分</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/EX08_HomePulse.py">EX08_HomePulse.py</a>
+              </h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_EX08_HomePulse</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>32行目、48行目、58～84行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>before/after撮影とImage.open</li>
+                  <li>ImageChops差分・threshold・getbbox判定</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">TrustBank｜銀行</span><span
+                  class="reference-purpose">スクリーンショット差分</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/01_銀行系_受講者配布用/EX08_TrustBank.py">EX08_TrustBank.py</a></h4>
+              <p class="reference-folder">📁 01_銀行系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_EX08_01_TrustBank</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>29行目、57行目、77～103行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>振込操作前後のスクリーンショット</li>
+                  <li>Pillow画像差分と2階調しきい値判定</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">TrustBank｜久末</span><span
+                  class="reference-purpose">同種の画像比較</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/01_銀行系_受講者配布用/久末/EX08_TrustBank.py">EX08_TrustBank.py</a></h4>
+              <p class="reference-folder">📁 01_銀行系_受講者配布用/久末</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_EX08_01_TrustBank</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>29行目、57行目、77～103行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>受講者フォルダ内の画像差分比較</li>
+                  <li>配布用TrustBank版と同じPillow処理</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">BitBridge｜暗号資産</span><span
+                  class="reference-purpose">スクリーンショット差分</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/02_暗号資産_受講者配布用/EX08_BitBridge.py">EX08_BitBridge.py</a></h4>
+              <p class="reference-folder">📁 02_暗号資産_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_EX08_BitBridge</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>32行目、52行目、67～93行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>複数取引前後の撮影</li>
+                  <li>ImageChops差分としきい値・getbbox判定</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>スクリーンショット保存の担当</h3>
+          <pre class="code">def take_screenshot(self, test_name, folder_name):
+    save_dir = (
+        Path(__file__).resolve().parent.parent
+        / "screenshot" / f"{today}_{folder_name}"
+    )
+    save_dir.mkdir(parents=True, exist_ok=True)
+    file_path = save_dir / f"{now}_{test_name}.png"
+    self.page.screenshot(path=file_path, full_page=True)
+    return file_path</pre>
+          <p>比較対象の名前はテスト側の <code>take_screenshot("Before", ...)</code> / <code>("After", ...)</code> で付け、保存ロジックはConfirm
+            PageObjectにあります。テスト側でその返り値を持ち回してPillowに渡します。比較用PNGと差分画像の保存は別の機能で、後者は現状コードにありません。</p>
+          <div class="reference-cards">
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT PageObject</span><span
+                  class="reference-purpose">撮影ファイルの作成</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/pages/confirm.py">confirm.py</a></h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用/pages</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>ConfirmPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>take_screenshot</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>15～29行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>保存ディレクトリとPNG名を生成</li>
+                  <li>page.screenshotを呼び出してPathを返す</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">TrustBank｜銀行 PageObject</span><span
+                  class="reference-purpose">撮影ファイルの作成</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/01_銀行系_受講者配布用/pages/confirm.py">confirm.py</a></h4>
+              <p class="reference-folder">📁 01_銀行系_受講者配布用/pages</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>ConfirmPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>take_screenshot</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>34～56行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>銀行PageObjectによるスクリーンショット保存</li>
+                  <li>日付フォルダ・Pathの返却</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="search-item">
+          <div class="badge-row"><span class="badge template">改善ひな形</span><b>サイズ確認・画像クローズを追加する場合</b></div>
+          <pre class="code">with Image.open(before_img) as before_file, Image.open(after_img) as after_file:
+    before = before_file.convert("RGB")
+    after = after_file.convert("RGB")
+    assert before.size == after.size, (
+        f"画像サイズが違います: {before.size} != {after.size}"
+    )
+    diff = ImageChops.difference(before, after)
+    assert diff.getbbox() is None, "画像に相違があります"</pre>
+          <p>これは簡略例です。許容差を使う場合は実プロジェクトと同じ2値化等を入れます。特定範囲だけなら比較前に同じ座標で <code>crop((left, top, right, bottom))</code>
+            します。座標・サイズが基準画像と合うことを別途assertしてください。比較画像保存を加えるなら <code>diff.save(path)</code> を明示的に行います。</p>
+        </div>
+      </section>
+
+      <section id="suite" class="guide-section">
+        <div class="section-heading"><span class="section-no">04</span>
+          <div>
+            <p class="kicker">SUITE EXECUTION</p>
+            <h2>テストの組み合わせ・実行・集計</h2>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>プロジェクト内で観測した3種類を区別</h3>
+          <div class="compare-grid">
+            <div>
+              <h4>pytestに収集させる</h4>
+              <p>ファイル・クラス・メソッドを独立テストとして指定。個別の結果・fixture lifecycleを持つ。</p>
+              <code>pytest BK001_TrustBank.py BK002_TrustBank.py</code><small>実行説明に記載。個別ファイルを明示する方式。</small>
+            </div>
+            <div>
+              <h4>テストメソッドを直接呼ぶ</h4>
+              <p>EX10等が同じpage上で前提テストを順に呼び、1シナリオにまとめる。結果は呼び出し元の1件。</p>
+              <code>IO001Test().test_IO001_HomePulse(...)</code><small>IoT IO002 / 各領域EX10等の実コード。</small>
+            </div>
+            <div>
+              <h4>PowerShellから何度も実行</h4>
+              <p>別置きのTrustBank実行資料では、複数ファイルを指定し、pytestの実行回数・成功数・失敗数を記録する例を確認できます。</p>
+              <code>模擬プロ/001_012_個別10回連続実行.txt</code><small>practiceprojectリポジトリ外にあるPowerShellテキスト資料です。</small>
+            </div>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>繰り返し・ランダム・並列は別機能</h3>
+          <ul>
+            <li><b>繰り返し:</b> 別置きの <code>001_012_個別10回連続実行.txt</code> は対象ファイルごとに10回実行し、<code>$LASTEXITCODE</code>
+              で成功・失敗数を集計します。<code>001_012_連続実行10回.txt</code>
+              は対象ファイル一式の実行を10周します。どちらもPowerShellの例で、pytest-repeatの使用例ではありません。</li>
+            <li><b>ランダム:</b> 確認した模擬プロジェクト内の実装コード・設定には、ランダム実行の具体例はありません。テスト記録と実行機能の実装例は区別してください。</li>
+            <li><b>並列:</b> 確認した模擬プロジェクト内の実装コード・設定には、xdistによる並列実行の具体例はありません。共有アプリデータや同じスクリーンショット名の競合を解決せずに並列化しないでください。
+            </li>
+            <li><b>結果集計:</b> 2つの別置き資料はいずれもファイル名の配列・foreach・<code>$LASTEXITCODE</code>
+              を使い、成功・失敗件数を集計します。ファイル単位に10回繰り返す例と、ファイル一式を10周する例でループの順番が異なります。</li>
+          </ul>
+          <div class="callout warn">
+            <b>順序依存と並列化</b><span>pytestに複数ファイルを渡すことと、テストメソッドを手動で直列呼び出しすることは別です。明示的なメソッド順は直接呼び出しで成立します。pytestの収集順に依存するテストは避け、各テストが前処理・後処理で独立するようにします。複数ファイルをコマンドに列挙したときの順番保証も、pytest
+              pluginや設定を含めて実行環境で確認してください。</span></div>
+          <div class="reference-cards">
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">TrustBank｜銀行</span><span
+                  class="reference-purpose">ファイルごとに10回実行</span></div>
+              <h4 class="reference-file"><a href="../../../../模擬プロ/001_012_個別10回連続実行.txt">001_012_個別10回連続実行.txt</a></h4>
+              <p class="reference-folder">📁 模擬プロ（practiceproject外）</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>該当なし（PowerShell資料）</dd>
+                </div>
+                <div>
+                  <dt>関数・項目</dt>
+                  <dd>$files / foreach / 回数別結果</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>1～45行目</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>TrustBankの対象ファイルを配列で列挙</li>
+                  <li>ファイル単位に10回実行し成功・失敗を集計</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">TrustBank｜銀行</span><span
+                  class="reference-purpose">対象一式を10周</span></div>
+              <h4 class="reference-file"><a href="../../../../模擬プロ/001_012_連続実行10回.txt">001_012_連続実行10回.txt</a></h4>
+              <p class="reference-folder">📁 模擬プロ（practiceproject外）</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>該当なし（PowerShell資料）</dd>
+                </div>
+                <div>
+                  <dt>関数・項目</dt>
+                  <dd>$files / for / foreach / 結果集計</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>1～45行目</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>10周の各回で対象ファイルを一通り実行</li>
+                  <li>成功・失敗件数をファイルごとに集計</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">BitBridge｜暗号資産 実行記録</span><span
+                  class="reference-purpose">繰返し・順序別の記録</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/02_暗号資産_受講者配布用/00.実行/実行記録02.md">実行記録02.md</a></h4>
+              <p class="reference-folder">📁 02_暗号資産_受講者配布用/00.実行</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>該当なし（Markdown記録）</dd>
+                </div>
+                <div>
+                  <dt>関数・項目</dt>
+                  <dd>テスト実行結果・総括</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>1～39行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>ファイル順・ランダム順の実行結果</li>
+                  <li>記録上の対象数・回数・結果</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>実際の自動収集に関する結論</h3>
+          <p>Pythonファイル名は機能ID形式で、<code>pytest.ini</code> 等の設定ファイルは今回の一覧に見当たりませんでした。テストメソッド名は <code>test_...</code>、クラス名は
+            <code>TestPageObject</code> です。実行説明には個別ファイル指定が多数あります。ルートからの全件収集が期待どおりかは、実行環境で
+            <code>pytest --collect-only</code> を実行して収集件数・対象を確認してください。</p>
+          <pre class="code"># 対象プロジェクトフォルダへ移動して、まず収集内容を確認
+pytest --collect-only -q EX01_HomePulse.py
+
+# 独立テストをそれぞれ収集・実行する
+pytest BK001_TrustBank.py BK002_TrustBank.py -v
+
+# EX10が内側のテストを直接呼ぶ場合は、EX10自体を実行
+pytest EX10_HomePulse.py -v</pre>
+        </div>
+      </section>
+
+      <section id="flow" class="guide-section">
+        <div class="section-heading"><span class="section-no">05</span>
+          <div>
+            <p class="kicker">CONTROL FLOW</p>
+            <h2>条件分岐・繰り返し・例外処理</h2>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>Pythonテスト内で使われる条件</h3>
+          <pre class="code">for i, value in enumerate(temperature_list):
+    if i &gt; 0:
+        page.reload()
+
+    transaction_page.input_temperature(value)
+    if i &lt; 2:
+        expect(valid_value).to_have_text(value + "℃")
+    else:
+        expect(invalid_message).to_be_visible()</pre>
+          <p><code>if</code> は条件が真のときだけ処理、<code>elif</code> は前の条件が偽のとき追加条件、<code>else</code>
+            はそれ以外を処理します。<code>and</code> は全条件、<code>or</code> はどれかの条件が真か判定。プロジェクトのFixture hookにも
+            <code>report.when == "call" and report.failed</code> があります。対象ファイルの条件により失敗時のみ撮影します。</p>
+          <div class="reference-cards">
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT</span><span
+                  class="reference-purpose">forと条件分岐</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/EX01_HomePulse.py">EX01_HomePulse.py</a>
+              </h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_EX01_TCID_HomePulse</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>41～58行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>indexに応じたreload</li>
+                  <li>正常値とエラー値の期待結果を分岐</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT共通処理</span><span
+                  class="reference-purpose">pytest hook条件</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/conftest.py">conftest.py</a></h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>該当なし（pytest hook）</dd>
+                </div>
+                <div>
+                  <dt>関数</dt>
+                  <dd>pytest_runtest_makereport</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>25～27行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>ifの複数条件 and</li>
+                  <li>call-phaseの失敗だけを対象にする条件</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>try / exceptで失敗時に証拠を残す</h3>
+          <pre class="code">try:
+    expect(confirm_page.daily_used).to_have_text(daily_total)
+except AssertionError:
+    confirm_page.take_screenshot("当日振込累計", "BK006_TrustBank")
+    raise</pre>
+          <p>AssertionErrorを捕まえて失敗時スクリーンショットを追加し、裸の <code>raise</code>
+            で同じ例外を再送出します。よって証拠を残してもテストは成功扱いになりません。例外を握りつぶしたり、<code>except:</code>
+            で何でも捕まえて成功扱いにしないでください。全アサーションをtryで囲むより、pytest hookでの自動撮影と用途を分けます。</p>
+          <div class="reference-cards">
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">TrustBank｜銀行</span><span
+                  class="reference-purpose">try/exceptで証拠保存</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/01_銀行系_受講者配布用/BK006_TrustBank.py">BK006_TrustBank.py</a></h4>
+              <p class="reference-folder">📁 01_銀行系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_BK006_TrustBank</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>59～64行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>AssertionError時にスクリーンショット撮影</li>
+                  <li>raiseで元の失敗を再送出</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">TrustBank｜銀行</span><span
+                  class="reference-purpose">同様の例外処理</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/01_銀行系_受講者配布用/BK012_TrustBank.py">BK012_TrustBank.py</a></h4>
+              <p class="reference-folder">📁 01_銀行系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_BK012_TrustBank</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>52～58行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>アサーション失敗時に撮影</li>
+                  <li>例外を再送出して失敗を保持</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>存在しない構文を実例と誤認しない</h3>
+          <div class="badge-row"><span class="badge absent">確認した160
+              Pythonファイルでは未検出</span><span><code>while</code>、<code>break</code>、<code>continue</code>、<code>elif</code>、Pythonテスト内の二重for。</span>
+          </div>
+          <p>固定回数ならfor+list/ <code>range</code>
+            の方が終了条件を読みやすくできます。whileを導入する場合は必ず終了条件の更新・timeout・最大試行回数を設計し、無限ループを防ぎます。再試行ロジックをテスト内に独自実装する前に、Playwrightの自動待機・expectのtimeoutと役割が重複しないか確認します。
+          </p>
+        </div>
+      </section>
+
+      <section id="design" class="guide-section">
+        <div class="section-heading"><span class="section-no">06</span>
+          <div>
+            <p class="kicker">FUNCTIONS & PAGE OBJECTS</p>
+            <h2>関数・クラス・PageObject</h2>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>Pageを受け取り保持するクラス</h3>
+          <pre class="code">class Transfer:
+    def __init__(self, page: Page):
+        self.page = page
+
+    def input_price(self, price):
+        self.page.get_by_role("spinbutton", name="振込金額（円）").fill(price)
+
+# test method内で生成して使用
+transfer = Transfer(page)
+transfer.input_price("10000")</pre>
+          <p><code>__init__</code> はインスタンス生成時に呼ばれます。<code>self</code> は生成された個体自身を指すため、以後のメソッドから <code>self.page</code>
+            を使えます。型ヒント <code>Page</code> は渡す想定を示します。戻り値を明示しないメソッドは通常 <code>None</code> です。</p>
+          <div class="reference-cards">
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">TrustBank｜銀行 PageObject</span><span
+                  class="reference-purpose">入力操作のクラス化</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/01_銀行系_受講者配布用/pages/transfer.py">transfer.py</a></h4>
+              <p class="reference-folder">📁 01_銀行系_受講者配布用/pages</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>Transfer</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>__init__, input_price</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>6～9行目、38～40行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>Pageをself.pageに保持</li>
+                  <li>price引数を使って振込金額を入力</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT PageObject</span><span
+                  class="reference-purpose">入力操作のクラス化</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/pages/TransactionPage.py">TransactionPage.py</a>
+              </h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用/pages</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>Transaction</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>__init__, input_temperature</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>8～9行目、32～35行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>Page参照をインスタンスで共有</li>
+                  <li>メソッド引数をUI操作へ渡す</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>共通化の単位を選ぶ</h3>
+          <div class="compare-grid">
+            <div>
+              <h4>PageObjectメソッド</h4>
+              <p>ページのUI操作やlocatorをまとめる。引数は値、戻り値は状態やデータが必要な時だけ。</p>
+              <code>Transaction.input_temperature(value)</code><small>画面操作を抽象化。</small>
+            </div>
+            <div>
+              <h4>通常関数</h4>
+              <p>テストケースのリスト処理・計算・共通準備など、特定ページのUI責務でない処理に向く。</p>
+              <code>def assert_rows(rows, cases): ...</code><small>既存テストでは多くをtest method内に記述。</small>
+            </div>
+            <div>
+              <h4>テストクラス</h4>
+              <p>pytestがテストケースを収集する単位として使う。共通PageObjectの代わりにしない。</p>
+              <code>class TestPageObject</code><small>メソッドはtest_で始める。</small>
+            </div>
+          </div>
+          <p>1テストから複数PageObjectを組み合わせるのは実例です。各クラスが同じ <code>page</code> を受け取るため、同じページを操作できます。</p>
+          <pre class="code">transaction_page = Transaction(page)
+confirm_page = ConfirmPageObject(page)
+preparation_page = Preparation(page)
+
+page.goto(browser_start)
+preparation_page.data_reset()
+transaction_page.input_temperature("28")
+expect(confirm_page.temperature_locator).to_have_text("28℃")</pre>
+          <div class="reference-cards">
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT</span><span
+                  class="reference-purpose">複数PageObjectを利用</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/EX01_HomePulse.py">EX01_HomePulse.py</a>
+              </h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_EX01_TCID_HomePulse</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>24～28行目、32～58行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>Transaction / ConfirmPageObject / Preparationを生成</li>
+                  <li>操作・撮影・データ初期化を役割分担</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT PageObject</span><span
+                  class="reference-purpose">操作クラス</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/pages/TransactionPage.py">TransactionPage.py</a>
+              </h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用/pages</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>Transaction</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>__init__, input_temperature</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>7～9行目、32～35行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>操作対象pageを保持</li>
+                  <li>温度入力をPageObjectへ集約</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT PageObject</span><span
+                  class="reference-purpose">確認・撮影クラス</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/pages/confirm.py">confirm.py</a></h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用/pages</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>ConfirmPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>__init__, take_screenshot</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>8～29行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>Page参照とスクリーンショット処理</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT PageObject</span><span
+                  class="reference-purpose">前処理クラス</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/pages/preparation.py">preparation.py</a>
+              </h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用/pages</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>Preparation</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>__init__, data_reset</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>6～8行目、20行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>共通のテスト前処理を別クラスへ分離</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>戻り値を次の処理に渡す実例</h3>
+          <p>スクリーンショット関数は保存先の <code>Path</code> を返すため、呼び出し元はその値を変数に受け、画像を開けます。戻り値を無視すると画像比較の入力パスを失います。</p>
+          <pre class="code">before_img = confirm_page.take_screenshot("Before", "比較用")
+after_img = confirm_page.take_screenshot("After", "比較用")
+before = Image.open(before_img).convert("RGB")</pre>
+          <div class="reference-cards">
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT PageObject</span><span
+                  class="reference-purpose">Pathを返す共通関数</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/pages/confirm.py">confirm.py</a></h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用/pages</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>ConfirmPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>take_screenshot</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>15～29行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>スクリーンショットを保存してPathを戻す</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT</span><span
+                  class="reference-purpose">Pathの利用箇所</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/EX08_HomePulse.py">EX08_HomePulse.py</a>
+              </h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>TestPageObject</dd>
+                </div>
+                <div>
+                  <dt>メソッド</dt>
+                  <dd>test_EX08_HomePulse</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>32行目、48行目、58行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>返却されたPathを変数に受け、Pillowで画像を開く</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="fixtures" class="guide-section">
+        <div class="section-heading"><span class="section-no">07</span>
+          <div>
+            <p class="kicker">FIXTURE LIFECYCLE</p>
+            <h2>Fixture・conftest.py・失敗時処理</h2>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>browser_start: session scopeの値を供給</h3>
+          <pre class="code">from pathlib import Path
+import pytest
+
+@pytest.fixture(scope="session")
+def browser_start():
+    return (
+        (Path(__file__).parent / "03_実機アプリ_homepulse_v2_sim.html")
+        .resolve()
+        .as_uri()
+    )
+
+def test_example(page, browser_start):
+    page.goto(browser_start)</pre>
+          <p>pytestはテスト関数の引数名と同じFixtureを探し、実行前に値を注入します。<code>browser_start</code> はsession
+            scopeで同じ実行セッション中に一度作る文字列URLです。Path連結・resolve・as_uriでOSに適したfile URIを作ります。</p>
+          <div class="callout">
+            <b>scopeを過剰に共有しない</b><span>scopeにはfunction（各テスト）、class、module、package、sessionがあります。ここでsession共有なのはURL文字列であってBrowser/Pageではありません。テスト関数はPlaywright
+              pytest pluginの <code>page</code> fixtureを受け取っています。ブラウザ・context・pageを自前で起動/closeする処理やsession scopeのPage
+              fixtureは今回確認していません。</span></div>
+          <div class="reference-cards">
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT共通処理</span><span
+                  class="reference-purpose">session Fixture</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/conftest.py">conftest.py</a></h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>該当なし</dd>
+                </div>
+                <div>
+                  <dt>関数</dt>
+                  <dd>browser_start</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>7～15行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>session scopeでローカルHTMLのURLを返すFixture</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">TrustBank｜銀行共通処理</span><span
+                  class="reference-purpose">session Fixture</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/01_銀行系_受講者配布用/conftest.py">conftest.py</a></h4>
+              <p class="reference-folder">📁 01_銀行系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>該当なし</dd>
+                </div>
+                <div>
+                  <dt>関数</dt>
+                  <dd>browser_start</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>7～15行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>TrustBank HTMLへのfile URI Fixture</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">TrustBank｜久末</span><span
+                  class="reference-purpose">受講者別Fixture</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/01_銀行系_受講者配布用/久末/conftest.py">conftest.py</a></h4>
+              <p class="reference-folder">📁 01_銀行系_受講者配布用/久末</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>該当なし</dd>
+                </div>
+                <div>
+                  <dt>関数</dt>
+                  <dd>browser_start</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>7～15行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>受講者フォルダのローカルHTML Fixture</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">TrustBank｜奥本</span><span
+                  class="reference-purpose">受講者別Fixture</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/01_銀行系_受講者配布用/奥本/conftest.py">conftest.py</a></h4>
+              <p class="reference-folder">📁 01_銀行系_受講者配布用/奥本</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>該当なし</dd>
+                </div>
+                <div>
+                  <dt>関数</dt>
+                  <dd>browser_start</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>7～15行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>受講者フォルダのローカルHTML Fixture</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">TrustBank｜福島</span><span
+                  class="reference-purpose">受講者別Fixture</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/01_銀行系_受講者配布用/福島/conftest.py">conftest.py</a></h4>
+              <p class="reference-folder">📁 01_銀行系_受講者配布用/福島</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>該当なし</dd>
+                </div>
+                <div>
+                  <dt>関数</dt>
+                  <dd>browser_start</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>7～15行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>受講者フォルダのローカルHTML Fixture</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">BitBridge｜暗号資産共通処理</span><span
+                  class="reference-purpose">session Fixture</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/02_暗号資産_受講者配布用/conftest.py">conftest.py</a></h4>
+              <p class="reference-folder">📁 02_暗号資産_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>該当なし</dd>
+                </div>
+                <div>
+                  <dt>関数</dt>
+                  <dd>browser_start</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>7～15行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>BitBridge HTMLへのfile URI Fixture</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">Cloud Storage｜クラウド</span><span
+                  class="reference-purpose">session Fixture</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/03_クラウドストレージ系受講者配布用/conftest.py">conftest.py</a></h4>
+              <p class="reference-folder">📁 03_クラウドストレージ系受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>該当なし</dd>
+                </div>
+                <div>
+                  <dt>関数</dt>
+                  <dd>browser_start</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>7～15行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>Cloud StorageのローカルHTML Fixture</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>yield hookでテスト失敗を見て証拠を保存</h3>
+          <pre class="code">@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    report = outcome.get_result()
+    if report.when == "call" and report.failed:
+        page = item.funcargs.get("page")
+        if page is not None:
+            test_name = item.name
+            folder_name = test_name.removeprefix("test_")
+            ConfirmPageObject(page).take_screenshot(
+                f"{test_name}_失敗", folder_name
+            )</pre>
+          <p>これはFixtureではなくpytest hook wrapperです。<code>yield</code>
+            で他のhook実装へ制御を渡し、その後reportを取得。<code>when == "call"</code>
+            かつfailedの時だけ、該当テストのfixture値からPageを取得して撮影します。Pageが存在しない場合は何もしません。setup/teardown失敗は条件から除外されます。</p>
+          <div class="callout warn">
+            <b>ログについて</b><span>このhookはスクリーンショットを残しますが、console/networkログを保存するコードは今回確認できませんでした。fixture/hookでログも必要なら、Playwrightイベントにlistenerを登録し、テスト名に紐づけた出力先へ保存する設計が別途必要です。</span>
+          </div>
+          <div class="reference-cards">
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT共通処理</span><span
+                  class="reference-purpose">失敗時の自動撮影</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/conftest.py">conftest.py</a></h4>
+              <p class="reference-folder">📁 05_IoTスマートデバイス系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>該当なし（pytest hook）</dd>
+                </div>
+                <div>
+                  <dt>関数</dt>
+                  <dd>pytest_runtest_makereport</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>20～38行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>yield後にreportを取得</li>
+                  <li>テスト失敗時にpageを取得し撮影を依頼</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">TrustBank｜銀行共通処理</span><span
+                  class="reference-purpose">失敗時の自動撮影</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/01_銀行系_受講者配布用/conftest.py">conftest.py</a></h4>
+              <p class="reference-folder">📁 01_銀行系_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>該当なし（pytest hook）</dd>
+                </div>
+                <div>
+                  <dt>関数</dt>
+                  <dd>pytest_runtest_makereport</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>20～38行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>失敗reportに対する撮影hook</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">BitBridge｜暗号資産共通処理</span><span
+                  class="reference-purpose">失敗時の自動撮影</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/02_暗号資産_受講者配布用/conftest.py">conftest.py</a></h4>
+              <p class="reference-folder">📁 02_暗号資産_受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>該当なし（pytest hook）</dd>
+                </div>
+                <div>
+                  <dt>関数</dt>
+                  <dd>pytest_runtest_makereport</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>20～38行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>失敗reportに対する撮影hook</li>
+                </ul>
+              </div>
+            </article>
+            <article class="reference-card">
+              <div class="reference-card-heading"><span class="reference-project">Cloud Storage｜クラウド共通処理</span><span
+                  class="reference-purpose">失敗時の自動撮影</span></div>
+              <h4 class="reference-file"><a
+                  href="../../../../模擬プロ/practiceproject/03_クラウドストレージ系受講者配布用/conftest.py">conftest.py</a></h4>
+              <p class="reference-folder">📁 03_クラウドストレージ系受講者配布用</p>
+              <dl class="reference-meta">
+                <div>
+                  <dt>クラス</dt>
+                  <dd>該当なし（pytest hook）</dd>
+                </div>
+                <div>
+                  <dt>関数</dt>
+                  <dd>pytest_runtest_makereport</dd>
+                </div>
+                <div>
+                  <dt>確認箇所</dt>
+                  <dd>20～38行目付近</dd>
+                </div>
+              </dl>
+              <div class="reference-content"><strong>確認できる内容</strong>
+                <ul>
+                  <li>失敗reportに対する撮影hook</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>Fixtureの間違いを見つける</h3>
+          <ul>
+            <li>引数名をfixture名と一致させる（<code>browser_start</code>）。値を手動でFixture関数として呼び出さない。</li>
+            <li>scopeを広げるとデータも共有される可能性がある。共有対象（URL、browser、page、アプリ状態）を混同しない。</li>
+            <li>yield Fixtureならyield前がsetup、後ろがteardown。本プロジェクトの <code>yield</code> はhookwrapperのyieldであり、Fixture
+              teardownではない。</li>
+            <li>fixtureスコープの違うfixtureを依存させるとscope mismatchになり得る。</li>
+            <li><code>item.funcargs.get("page")</code> のキーと、テストが利用するfixture名が合っているか確認。</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="patterns" class="guide-section">
+        <div class="section-heading"><span class="section-no">08</span>
+          <div>
+            <p class="kicker">PATTERN COMPARISON</p>
+            <h2>同じ目的の書き方を比較</h2>
+          </div>
+        </div>
+        <div class="search-item">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>目的</th>
+                  <th>パターン</th>
+                  <th>結果・注意点</th>
+                  <th>実在例</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>複数入力</td>
+                  <td>for value in list</td>
+                  <td>同じ処理を各値へ適用。状態リセット位置を設計。</td>
+                  <td>IoT EX08 / Crypto EX08 / Bank EX08</td>
+                </tr>
+                <tr>
+                  <td>値と順番の両方</td>
+                  <td>enumerate(list)</td>
+                  <td>indexと値を同時に使う。固定index条件は件数変更に弱い。</td>
+                  <td>IoT EX01、Bank BK018</td>
+                </tr>
+                <tr>
+                  <td>同じ目的の別テストを流用</td>
+                  <td>TestClass().test_x(...)</td>
+                  <td>同じpage上で直列実行。結果は呼出元1件。fixtureは再注入されない。</td>
+                  <td>IoT IO002 / EX10</td>
+                </tr>
+                <tr>
+                  <td>独立ケースをまとめる</td>
+                  <td>pytestに複数ファイル指定</td>
+                  <td>pytestが各test itemとして収集。EX10の直接呼出とは違う。</td>
+                  <td>実行コマンドの実例はなし</td>
+                </tr>
+                <tr>
+                  <td>同じテストの反復</td>
+                  <td>PowerShellのfor / foreach</td>
+                  <td>ファイルごとに10回実行する形と、全ファイルを10周する形を使い分ける。</td>
+                  <td><a href="../../../../模擬プロ/001_012_個別10回連続実行.txt">001_012_個別10回連続実行.txt</a> / <a
+                      href="../../../../模擬プロ/001_012_連続実行10回.txt">001_012_連続実行10回.txt</a></td>
+                </tr>
+                <tr>
+                  <td>ページ共通操作</td>
+                  <td>PageObject class</td>
+                  <td>pageをselfに保持し、locatorと操作を隠蔽。</td>
+                  <td>pages/TransactionPage.py等</td>
+                </tr>
+                <tr>
+                  <td>失敗時の撮影</td>
+                  <td>try/exceptまたはpytest hook</td>
+                  <td>tryはその箇所だけ、hookは対象テスト全般。例外を握りつぶさない。</td>
+                  <td>BK006 / conftest.py</td>
+                </tr>
+                <tr>
+                  <td>画像の一致確認</td>
+                  <td>画面値assert + Pillow差分</td>
+                  <td>画面値は原因を特定しやすい。画像は全体表示崩れを検出するが微差に敏感。</td>
+                  <td>EX08各領域</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="search-item">
+          <div class="callout warn">
+            <b>安定性の考え方</b><span>UI変更・遅延・動的時刻・スクリーンショット保存先共有を考慮せず、ループ・直接呼出・並列化を重ねると失敗原因を特定しにくくなります。まず1ケースを単独実行し、依存するstateと期待値を言語化してから組み合わせます。</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="lookup" class="guide-section">
+        <div class="section-heading"><span class="section-no">09</span>
+          <div>
+            <p class="kicker">CODE INDEX</p>
+            <h2>やりたいことから参考コードを探す</h2>
+          </div>
+        </div>
+        <div class="search-item table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>やりたいこと</th>
+                <th>プロジェクト</th>
+                <th>フォルダ</th>
+                <th>ファイル名（クリックで開く）</th>
+                <th>確認する処理</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>配列とfor文で複数値を入力</td>
+                <td>HomePulse（IoT）</td>
+                <td>05_IoTスマートデバイス系_受講者配布用</td>
+                <td><a class="source-link"
+                    href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/EX08_HomePulse.py">EX08_HomePulse.py</a><br><small>TestPageObject.test_EX08_HomePulse
+                    · 17、38～39行目</small></td>
+                <td>list・for・PageObjectの引数</td>
+              </tr>
+              <tr>
+                <td>複数の数量入力を反復</td>
+                <td>BitBridge（暗号資産）</td>
+                <td>02_暗号資産_受講者配布用</td>
+                <td><a class="source-link"
+                    href="../../../../模擬プロ/practiceproject/02_暗号資産_受講者配布用/EX08_BitBridge.py">EX08_BitBridge.py</a><br><small>TestPageObject.test_EX08_BitBridge
+                    · 18、36～40行目</small></td>
+                <td>数量list・for・注文処理</td>
+              </tr>
+              <tr>
+                <td>条件分岐と繰り返し</td>
+                <td>HomePulse（IoT）</td>
+                <td>05_IoTスマートデバイス系_受講者配布用</td>
+                <td><a class="source-link"
+                    href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/EX01_HomePulse.py">EX01_HomePulse.py</a><br><small>TestPageObject.test_EX01_TCID_HomePulse
+                    · 41～58行目</small></td>
+                <td>enumerate・if/else・位置による期待値変更</td>
+              </tr>
+              <tr>
+                <td>複数の項目をまとめて検証</td>
+                <td>TrustBank（銀行）</td>
+                <td>01_銀行系_受講者配布用</td>
+                <td><a class="source-link"
+                    href="../../../../模擬プロ/practiceproject/01_銀行系_受講者配布用/BK018_TrustBank.py">BK018_TrustBank.py</a><br><small>TestPageObject.test_BK018_TrustBank
+                    · 26～29、83～88行目</small></td>
+                <td>tuple list・enumerate・明細行Locator</td>
+              </tr>
+              <tr>
+                <td>ループ結果を配列に保存</td>
+                <td>BitBridge（暗号資産）</td>
+                <td>02_暗号資産_受講者配布用</td>
+                <td><a class="source-link"
+                    href="../../../../模擬プロ/practiceproject/02_暗号資産_受講者配布用/EX04_BitBridge.py">EX04_BitBridge.py</a><br><small>TestPageObject.test_EX04_BitBridge
+                    · 46～72、76～99行目</small></td>
+                <td>空list・append・添字で値を参照</td>
+              </tr>
+              <tr>
+                <td>他のテストをimportして使う</td>
+                <td>HomePulse（IoT）</td>
+                <td>05_IoTスマートデバイス系_受講者配布用</td>
+                <td><a class="source-link"
+                    href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/IO002_HomePulse.py">IO002_HomePulse.py</a><br><small>TestPageObject.test_IO002_HomePulse
+                    · 6、15、31～34行目</small></td>
+                <td>from import as・テストメソッドの直接呼び出し</td>
+              </tr>
+              <tr>
+                <td>別プロジェクトでテストをimport</td>
+                <td>BitBridge（暗号資産）</td>
+                <td>02_暗号資産_受講者配布用</td>
+                <td><a class="source-link"
+                    href="../../../../模擬プロ/practiceproject/02_暗号資産_受講者配布用/CC011_BitBridge.py">CC011_BitBridge.py</a><br><small>TestPageObject.test_CC011_BitBridge
+                    · 5、14、26～27行目</small></td>
+                <td>CC001のalias import・前提テスト呼び出し</td>
+              </tr>
+              <tr>
+                <td>複数テストを組み合わせる</td>
+                <td>HomePulse（IoT）</td>
+                <td>05_IoTスマートデバイス系_受講者配布用</td>
+                <td><a class="source-link"
+                    href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/EX10_HomePulse.py">EX10_HomePulse.py</a><br><small>TestPageObject.test_EX10_HomePulse
+                    · 17～47行目</small></td>
+                <td>import済みtest/helperの明示順呼び出し</td>
+              </tr>
+              <tr>
+                <td>銀行テストをシナリオ化</td>
+                <td>TrustBank（銀行）</td>
+                <td>01_銀行系_受講者配布用</td>
+                <td><a class="source-link"
+                    href="../../../../模擬プロ/practiceproject/01_銀行系_受講者配布用/EX10_TrustBank.py">EX10_TrustBank.py</a><br><small>TestPageObject.test_EX10_TrustBank
+                    · 17～43行目</small></td>
+                <td>BK001～BK003を順に呼び、後続helperを実行</td>
+              </tr>
+              <tr>
+                <td>画像差分を比較する</td>
+                <td>HomePulse（IoT）</td>
+                <td>05_IoTスマートデバイス系_受講者配布用</td>
+                <td><a class="source-link"
+                    href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/EX08_HomePulse.py">EX08_HomePulse.py</a><br><small>TestPageObject.test_EX08_HomePulse
+                    · 32～84行目</small></td>
+                <td>screenshot・Image.open・ImageChops・getbbox</td>
+              </tr>
+              <tr>
+                <td>画像差分の別実例を確認する</td>
+                <td>TrustBank（銀行）</td>
+                <td>01_銀行系_受講者配布用</td>
+                <td><a class="source-link"
+                    href="../../../../模擬プロ/practiceproject/01_銀行系_受講者配布用/EX08_TrustBank.py">EX08_TrustBank.py</a><br><small>TestPageObject.test_EX08_01_TrustBank
+                    · 29、57、77～103行目</small></td>
+                <td>振込操作前後のPillow画像比較</td>
+              </tr>
+              <tr>
+                <td>暗号資産の画像差分を比較する</td>
+                <td>BitBridge（暗号資産）</td>
+                <td>02_暗号資産_受講者配布用</td>
+                <td><a class="source-link"
+                    href="../../../../模擬プロ/practiceproject/02_暗号資産_受講者配布用/EX08_BitBridge.py">EX08_BitBridge.py</a><br><small>TestPageObject.test_EX08_BitBridge
+                    · 32、52、67～93行目</small></td>
+                <td>注文前後のスクリーンショット・ImageChops</td>
+              </tr>
+              <tr>
+                <td>テスト失敗時に撮影する</td>
+                <td>HomePulse（IoT）</td>
+                <td>05_IoTスマートデバイス系_受講者配布用</td>
+                <td><a class="source-link"
+                    href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/conftest.py">conftest.py</a><br><small>pytest_runtest_makereport
+                    · 20～38行目</small></td>
+                <td>hook・yield・report判定・スクリーンショット</td>
+              </tr>
+              <tr>
+                <td>PageObjectで画面操作を共通化</td>
+                <td>HomePulse（IoT）</td>
+                <td>05_IoTスマートデバイス系_受講者配布用/pages</td>
+                <td><a class="source-link"
+                    href="../../../../模擬プロ/practiceproject/05_IoTスマートデバイス系_受講者配布用/pages/TransactionPage.py">TransactionPage.py</a><br><small>Transaction.input_temperature
+                    · 7～9、32～35行目</small></td>
+                <td>クラス・self.page・引数</td>
+              </tr>
+              <tr>
+                <td>対象ファイルごとに10回実行</td>
+                <td>TrustBank（銀行）</td>
+                <td>模擬プロ（practiceproject外）</td>
+                <td><a class="source-link"
+                    href="../../../../模擬プロ/001_012_個別10回連続実行.txt">001_012_個別10回連続実行.txt</a><br><small>1～45行目</small>
+                </td>
+                <td>$files配列・foreach・for・成功/失敗数</td>
+              </tr>
+              <tr>
+                <td>テスト一式を10周して集計</td>
+                <td>TrustBank（銀行）</td>
+                <td>模擬プロ（practiceproject外）</td>
+                <td><a class="source-link"
+                    href="../../../../模擬プロ/001_012_連続実行10回.txt">001_012_連続実行10回.txt</a><br><small>1～45行目</small></td>
+                <td>二重ループ・$LASTEXITCODE・成功/失敗数</td>
+              </tr>
+              <tr>
+                <td>ランダム・並列実行の実装例</td>
+                <td>模擬プロジェクト</td>
+                <td>practiceproject</td>
+                <td>該当ファイルなし</td>
+                <td>確認した実装コード・設定に具体例なし</td>
+              </tr>
+              <tr>
+                <td>try/exceptで失敗時の証拠を残す</td>
+                <td>TrustBank（銀行）</td>
+                <td>01_銀行系_受講者配布用</td>
+                <td><a class="source-link"
+                    href="../../../../模擬プロ/practiceproject/01_銀行系_受講者配布用/BK006_TrustBank.py">BK006_TrustBank.py</a><br><small>TestPageObject.test_BK006_TrustBank
+                    · 59～64行目</small></td>
+                <td>AssertionError捕捉・撮影・再送出</td>
+              </tr>
+              <tr>
+                <td>複数Fixture構成を比較</td>
+                <td>Cloud Storage（クラウド）</td>
+                <td>03_クラウドストレージ系受講者配布用</td>
+                <td><a class="source-link"
+                    href="../../../../模擬プロ/practiceproject/03_クラウドストレージ系受講者配布用/conftest.py">conftest.py</a><br><small>browser_start
+                    / pytest_runtest_makereport</small></td>
+                <td>session Fixture・失敗時hook</td>
+              </tr>
+              <tr>
+                <td>PageObjectで銀行の入力を共通化</td>
+                <td>TrustBank（銀行）</td>
+                <td>01_銀行系_受講者配布用/pages</td>
+                <td><a class="source-link"
+                    href="../../../../模擬プロ/practiceproject/01_銀行系_受講者配布用/pages/transfer.py">transfer.py</a><br><small>Transfer.input_price
+                    · 38～40行目</small></td>
+                <td>クラス・self.page・引数</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small-note">ソース行は調査時点の目安です。</p>
+      </section>
+
+      <section id="pitfalls" class="guide-section">
+        <div class="section-heading"><span class="section-no">10</span>
+          <div>
+            <p class="kicker">DEBUGGING NOTES</p>
+            <h2>エラー・間違いやすい点</h2>
+          </div>
+        </div>
+        <div class="search-item">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>症状</th>
+                  <th>起こりやすい原因</th>
+                  <th>まず確認</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>ModuleNotFoundError: pages</code></td>
+                  <td>実行場所/pytestのimport pathがプロジェクトと不一致</td>
+                  <td>該当アプリフォルダへ移動しpytest実行。別のpages名との衝突も見る。</td>
+                </tr>
+                <tr>
+                  <td><code>cannot import name</code> / circular import</td>
+                  <td>クラス名・ファイル名の誤り、互いにimportする循環構造</td>
+                  <td>from行、定義名、import依存方向を確認。共通関数を独立モジュールへ移す。</td>
+                </tr>
+                <tr>
+                  <td><code>IndexError</code></td>
+                  <td>リスト件数より大きい添字、空リスト</td>
+                  <td><code>len(list)</code>、append回数、0始まりを確認。</td>
+                </tr>
+                <tr>
+                  <td><code>KeyError</code></td>
+                  <td>辞書キーの綴り違い/欠落</td>
+                  <td>データ定義とアクセスキーを同じ表記で照合。</td>
+                </tr>
+                <tr>
+                  <td>期待値はずれ・<code>NameError</code></td>
+                  <td>変数の大文字/小文字、似た名前、copy-paste漏れ</td>
+                  <td>実例の <code>first_total</code> 二重assertを参考に、計算した値と検証値が同じ項目か確認。</td>
+                </tr>
+                <tr>
+                  <td><code>TypeError</code> 引数数違い</td>
+                  <td>直接呼ぶtest method / POMの引数が定義と不一致</td>
+                  <td>定義と全call siteの引数を照合。fixtureを注入するpytest呼出しと普通の関数呼出しを区別。</td>
+                </tr>
+                <tr>
+                  <td>fixture not found / scope mismatch</td>
+                  <td>conftestの探索範囲、fixture名、scopeの関係</td>
+                  <td>対象テスト配下のconftest、引数名、<code>pytest --fixtures</code> を確認。</td>
+                </tr>
+                <tr>
+                  <td>画像差分の例外・常時不一致</td>
+                  <td>サイズ/モード違い、フルページ高さ、動的領域、許容差</td>
+                  <td>両画像のsize/mode、撮影タイミング、差分マスク、pixel閾値を確認。</td>
+                </tr>
+                <tr>
+                  <td>テストが見つからない</td>
+                  <td>ファイル名が既定収集pattern外、対象フォルダ違い</td>
+                  <td><code>pytest --collect-only -q 対象.py</code>。ID形式のファイルは明示指定を基本にする。</td>
+                </tr>
+                <tr>
+                  <td>失敗が成功に見える</td>
+                  <td>exceptでAssertionErrorを握りつぶす、直接呼び出しの件数誤認</td>
+                  <td>例外を再送出し、pytest reportが何件かを分けて確認。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="small-note">コードで実際に確認できた懸念と、一般的に起こりやすいPython/pytest上の診断ポイントを分けて記載しています。</p>
+        </div>
+      </section>
+      <section id="templates" class="guide-section">
+        <div class="section-heading"><span class="section-no">11</span>
+          <div>
+            <p class="kicker">PYTHON FILE TEMPLATES</p>
+            <h2>Playwrightの4つのひな形</h2>
+          </div>
+        </div>
+        <p>以下は置き換え用の目印を含むひな形です。コード内の重複したメソッド名や未定義の変数も、提示された形のまま掲載しています。実行可能な完成形に整えたコードではありません。</p>
+        <div class="search-item">
+          <h3>conftest.py</h3>
+          <p>セッション単位のブラウザURL Fixtureと、テスト本体が失敗した際のスクリーンショット保存hookをまとめるひな形です。</p>
+          <div class="template-code-wrap"><button class="copy-code" type="button"
+              aria-label="conftest.pyのコードをコピー">コードをコピー</button><span class="copy-status" aria-live="polite"></span>
+            <pre class="code python-template"><code class="language-python">from pathlib import Path
+import pytest
+
+from pages.confirm import ConfirmPageObject
+
+@pytest.fixture(scope="session")
+def browser_start():
+    return (
+        (Path(__file__).parent / "対象ブラウザファイル名.html")
+        .resolve()
+        .as_uri()
+    )
+
+# ----------------------------------------
+# テスト失敗時のスクリーンショット自動保存
+# ----------------------------------------
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    report = outcome.get_result()
+
+    # テスト本体が失敗した場合のみ実行
+    if report.when == "call" and report.failed:
+
+        # テストで使用しているpageを取得
+        page = item.funcargs.get("page")
+
+        if page is not None:
+            # テスト名とフォルダ名
+            test_name = item.name
+            folder_name = test_name.removeprefix("test_")
+
+            # スクリーンショット保存（ConfirmPageObjectにtake_screenshotを作っている前提）
+            confirm_page = ConfirmPageObject(page)
+            confirm_page.take_screenshot(f"{test_name}_失敗", folder_name)
+
+# ----------------------------------------------------</code></pre>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>confirm.py</h3>
+          <p>PlaywrightのPageを保持するPageObjectと、日付・時刻を含む保存先へフルページスクリーンショットを保存するメソッドのひな形です。</p>
+          <div class="template-code-wrap"><button class="copy-code" type="button"
+              aria-label="confirm.pyのコードをコピー">コードをコピー</button><span class="copy-status" aria-live="polite"></span>
+            <pre class="code python-template"><code class="language-python">from playwright.sync_api import Page
+from pathlib import Path
+from datetime import datetime
+
+# スクショと表示テキスト確認用
+
+class ConfirmPageObject:
+    def __init__(self, page: Page):
+        self.page = page
+
+    # -----------------------------
+    # スクリーンショット取得
+    # -----------------------------
+    def take_screenshot(self, test_name, folder_name):
+        # 保存先フォルダ
+        year = datetime.now().strftime("%Y%m%d")
+        save_dir = (
+            Path(__file__).resolve().parent.parent
+            / "screenshot"
+            / f"{year}_{folder_name}"
+        )
+        save_dir.mkdir(parents=True, exist_ok=True)
+
+        # 現在日時
+        now = datetime.now().strftime("%H%M%S")
+
+        # ファイル名
+        file_path = save_dir / f"{now}_{test_name}.png"
+
+        # スクリーンショット保存
+        self.page.screenshot(path=file_path, full_page=True)
+        return file_path
+
+    # フォルダ名、ファイル名は必要に応じて変更して使う。</code></pre>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>pageobject.py</h3>
+          <p>クリック・入力・選択・キーボード操作をPageObjectのメソッドとしてまとめるひな形です。プレースホルダーと重複したメソッド名は提示どおりです。</p>
+          <div class="template-code-wrap"><button class="copy-code" type="button"
+              aria-label="pageobject.pyのコードをコピー">コードをコピー</button><span class="copy-status" aria-live="polite"></span>
+            <pre class="code python-template"><code class="language-python">from playwright.sync_api import Page
+
+class クラス名:
+
+    def __init__(self, page: Page):
+        self.page = page
+
+    # -----------------------------
+    # クリック
+    # -----------------------------
+    def メソッド名(self):
+        self.page.get_by_role("role名", name="name").click()
+
+    # -----------------------------
+    # 入力（既存の内容を消してから入力する）
+    # -----------------------------
+    def メソッド名(self, 引数):
+        self.page.locator("ロケータ").fill(引数)
+
+    # -----------------------------
+    # 入力（既存の内容を消してから全角文字を入力する）
+    # -----------------------------
+    def メソッド名(self, 引数, 引数2):
+        textbox = self.page.get_by_role("role名", name="name")
+        textbox.fill("")
+        textbox.press_sequentially(引数)
+        self.page.get_by_role("role名").select_option(label=引数2)
+
+    # -----------------------------
+    # プルダウン
+    # -----------------------------
+    def メソッド名(self):
+        self.page.get_by_role("role名").select_option(label="value名")
+
+    # キーボード系
+    # -----------------------------
+    # Tabキー押下　特定のボタンや入力欄ではなく、ページ全体に対して押したい場合
+    # -----------------------------
+    def press_tab(self):
+        self.page.keyboard.press("Tab")
+
+    # -----------------------------
+    # Tabキー押下　特定の入力欄にフォーカスしてTabキーを押す
+    # -----------------------------
+    def press_tab(self):
+        self.page.get_by_role("role名", name="name").press("Tab")
+
+    # -----------------------------
+    # Enterキー押下
+    # -----------------------------
+    def press_enter(self):
+        self.page.keyboard.press("Enter")
+
+    # -----------------------------
+    # Tabキー押下
+    # -----------------------------
+    def press_tab(self):
+        self.page.keyboard.press("Tab")
+
+    # -----------------------------
+    # Escキー押下
+    # -----------------------------
+    def press_escape(self):
+        self.page.keyboard.press("Escape")
+
+    # -----------------------------
+    # Backspaceキー押下
+    # -----------------------------
+    def press_backspace(self):
+        self.page.keyboard.press("Backspace")
+
+    # -----------------------------
+    # Deleteキー押下
+    # -----------------------------
+    def press_delete(self):
+        self.page.keyboard.press("Delete")
+
+    # -----------------------------
+    # 矢印キー押下
+    # -----------------------------
+    def press_arrow_up(self):
+        self.page.keyboard.press("ArrowUp")
+
+    def press_arrow_down(self):
+        self.page.keyboard.press("ArrowDown")
+
+    def press_arrow_left(self):
+        self.page.keyboard.press("ArrowLeft")
+
+    def press_arrow_right(self):
+        self.page.keyboard.press("ArrowRight")
+
+    # -----------------------------
+    # Home / Endキー押下
+    # -----------------------------
+    def press_home(self):
+        self.page.keyboard.press("Home")
+
+    def press_end(self):
+        self.page.keyboard.press("End")
+
+    # -----------------------------
+    # ファンクションキー押下
+    # -----------------------------
+    def press_f1(self):
+        self.page.keyboard.press("F1")
+
+    def press_f5(self):
+        self.page.keyboard.press("F5")
+
+    # -----------------------------
+    # Ctrl + A（全選択）
+    # -----------------------------
+    def press_ctrl_a(self):
+        self.page.keyboard.press("Control+A")
+
+    # -----------------------------
+    # Ctrl + C（コピー）
+    # -----------------------------
+    def press_ctrl_c(self):
+        self.page.keyboard.press("Control+C")
+
+    # -----------------------------
+    # Ctrl + V（貼り付け）
+    # -----------------------------
+    def press_ctrl_v(self):
+        self.page.keyboard.press("Control+V")</code></pre>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>testfile.py</h3>
+          <p>FixtureからPageを受け取り、PageObjectを生成して画面操作とexpectによる検証を組み合わせるテストファイルのひな形です。</p>
+          <div class="template-code-wrap"><button class="copy-code" type="button"
+              aria-label="testfile.pyのコードをコピー">コードをコピー</button><span class="copy-status" aria-live="polite"></span>
+            <pre class="code python-template"><code class="language-python">from playwright.sync_api import Page
+from フォルダ名.ファイル名 import クラス名  # 読み込みたいpegeobjectを指定する。
+from pages.TransactionPage import Transaction
+
+from playwright.sync_api import expect  # expectを使用する場合に書く
+
+class TestPageObject:
+    def test_メソッド名(self, page: Page, browser_start):
+
+        # -------------- PageObject ---------------------------------
+        変数名 = クラス名(page)
+        変数名2 = Transaction2(page)
+        # -----------------------------------------------------------
+
+        # -------------- ブラウザの起動 -------------------------------
+        page.goto(browser_start)
+        # ------------------------------------------------------------
+        # -------------- スクリーンショット -------------------------
+        confirm_page.take_screenshot("ファイル名", "フォルダ名")
+        # ------------------------------------------------------------
+
+        # -------------- PageObjectの操作を使う ---------------------------------
+
+        変数名2.メソッド名()
+        変数名2.メソッド名(引数)
+        # メソッド名はpageobjectで使用しているメソッド名
+        # -----------------------------------------------------------
+
+        # -------------- アサーション -------------------------
+        # 要素が表示されている / されていない
+        expect(page.get_by_text("表示テキスト")).to_be_visible()
+        expect(page.get_by_text("表示テキスト")).not_to_be_visible()
+
+        # テキストの完全一致 / 部分一致
+        expect(page.get_by_test_id("test_id")).to_have_text("表示テキスト")
+        expect(page.get_by_test_id("test_id")).to_contain_text("表示テキスト")
+
+        # 入力欄の値
+        expect(page.get_by_label("ラベル名")).to_have_value("value")
+
+        # チェック状態・活性状態
+        expect(page.get_by_label("ラベル名")).to_be_checked()
+        expect(page.get_by_role("role名", name="name")).to_be_enabled()
+
+        # 要素の個数（テーブルの行数チェックなどに便利）
+        expect(page.get_by_role("role名")).to_have_count(6)
+
+        # ページ自体の状態
+        expect(page).to_have_title("ページタイトル名")
+        expect(page).to_have_url(ページURL)
+        # ------------------------------------------------------------</code></pre>
+          </div>
+        </div>
+      </section>
+      <footer class="footer">資料は調査したソースコードと実行説明を区別して記載しています。行番号は調査時点の目安です。<br><span>Playwright Applied Patterns ·
+          practiceproject</span></footer>
+    </main>
+  </div>
+  <div class="no-results" id="no-results" hidden>一致する項目がありません。別のキーワードで検索してください。</div>
+  <script src="script.js"></script>
+</body>
+
+</html>
