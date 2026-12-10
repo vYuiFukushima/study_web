@@ -710,7 +710,7 @@ for index, (amount, balance) in enumerate(expected_transactions):
                 </ul>
               </div>
             </article>
-            
+
           </div>
         </div>
         <div class="search-item">
@@ -1274,7 +1274,7 @@ assert diff.getbbox() is None, "画像に相違があります"</pre>
                 </ul>
               </div>
             </article>
-            
+
             <article class="reference-card">
               <div class="reference-card-heading"><span class="reference-project">BitBridge｜暗号資産</span><span
                   class="reference-purpose">スクリーンショット差分</span></div>
@@ -1390,74 +1390,28 @@ assert diff.getbbox() is None, "画像に相違があります"</pre>
         <div class="section-heading"><span class="section-no">05</span>
           <div>
             <p class="kicker">SUITE EXECUTION</p>
-            <h2>テストの組み合わせ・実行・集計</h2>
+            <h2>テストのHTMLレポートを出力</h2>
           </div>
         </div>
         <div class="search-item">
-          <h3>プロジェクト内で観測した3種類を区別</h3>
-          <div class="compare-grid">
-            <div>
-              <h4>pytestに収集させる</h4>
-              <p>ファイル・クラス・メソッドを独立テストとして指定。個別の結果・fixture lifecycleを持つ。</p>
-              <code>pytest BK001_TrustBank.py BK002_TrustBank.py</code><small>実行説明に記載。個別ファイルを明示する方式。</small>
-            </div>
-            <div>
-              <h4>テストメソッドを直接呼ぶ</h4>
-              <p>EX10等が同じpage上で前提テストを順に呼び、1シナリオにまとめる。結果は呼び出し元の1件。</p>
-              <code>IO001Test().test_IO001_HomePulse(...)</code><small>IoT IO002 / 各領域EX10等の実コード。</small>
-            </div>
-            
-          </div>
-        </div>
-        <div class="search-item">
-          <h3>繰り返し・ランダム・並列は別機能</h3>
-          <ul>
-            
-            <li><b>ランダム:</b> 確認した模擬プロジェクト内の実装コード・設定には、ランダム実行の具体例はありません。テスト記録と実行機能の実装例は区別してください。</li>
-            <li><b>並列:</b> 確認した模擬プロジェクト内の実装コード・設定には、xdistによる並列実行の具体例はありません。共有アプリデータや同じスクリーンショット名の競合を解決せずに並列化しないでください。
-            </li>
-            <li><b>結果集計:</b> 2つの別置き資料はいずれもファイル名の配列・foreach・<code>$LASTEXITCODE</code>
-              を使い、成功・失敗件数を集計します。ファイル単位に10回繰り返す例と、ファイル一式を10周する例でループの順番が異なります。</li>
-          </ul>
-          <div class="callout warn">
-            <b>順序依存と並列化</b><span>pytestに複数ファイルを渡すことと、テストメソッドを手動で直列呼び出しすることは別です。明示的なメソッド順は直接呼び出しで成立します。pytestの収集順に依存するテストは避け、各テストが前処理・後処理で独立するようにします。複数ファイルをコマンドに列挙したときの順番保証も、pytest
-              pluginや設定を含めて実行環境で確認してください。</span>
-          </div>
-          <div class="reference-cards">
-            
-            
-            
-          </div>
-        </div>
-        <div class="search-item">
-          <h3>実際の自動収集に関する結論</h3>
-          <p>Pythonファイル名は機能ID形式で、<code>pytest.ini</code> 等の設定ファイルは今回の一覧に見当たりませんでした。テストメソッド名は <code>test_...</code>、クラス名は
-            <code>TestPageObject</code> です。実行説明には個別ファイル指定が多数あります。ルートからの全件収集が期待どおりかは、実行環境で
-            <code>pytest --collect-only</code> を実行して収集件数・対象を確認してください。
-          </p>
-          <pre class="code"># 対象プロジェクトフォルダへ移動して、まず収集内容を確認
-pytest --collect-only -q EX01_HomePulse.py
 
-# 独立テストをそれぞれ収集・実行する
-pytest BK001_TrustBank.py BK002_TrustBank.py -v
-
-# EX10が内側のテストを直接呼ぶ場合は、EX10自体を実行
-pytest EX10_HomePulse.py -v</pre>
-        </div>
-        <div class="search-item">
-<h3>HTMLレポートを出力する</h3>
-<p>テスト実行結果をHTMLファイルにまとめる基本形です。<code>pytest-html</code> プラグインが実行環境にインストールされている必要があります。</p>
-<h4>基本形（PowerShell・コマンドプロンプト共通）</h4>
-<pre class="code">pytest 実行したいファイル名.py 実行したいファイル名.py 実行したいファイル名.py --html=出力するHTMLのファイル名.html --self-contained-html</pre>
-<h4>今回のTrustBankの場合</h4>
-<pre class="code">pytest BK001_TrustBank.py BK002_TrustBank.py BK003_TrustBank.py BK004_TrustBank.py BK005_TrustBank.py BK006_TrustBank.py BK008_TrustBank.py BK009_TrustBank.py BK010_TrustBank.py BK011_TrustBank.py BK012_TrustBank.py BK013_TrustBank.py BK014_TrustBank.py BK015_TrustBank.py BK016_TrustBank.py BK017_TrustBank.py BK018_TrustBank.py BK019_TrustBank.py BK020_TrustBank.py BK021_TrustBank.py BK022_TrustBank.py EX01_TrustBank.py EX03_TrustBank.py EX04_TrustBank.py EX07_TrustBank.py EX08_TrustBank.py EX10_TrustBank.py LAY02_TrustBank.py LAY03_TrustBank.py --html=TrustBank_Report.html --self-contained-html</pre>
-<div class="callout warn"><b>コマンドの記述</b><span>指定例末尾の <code>--self-contained-htm</code> は誤記のため、正しい <code>--self-contained-html</code> にしています。1行で入力すればPowerShell・コマンドプロンプトのどちらでも使えます。</span></div>
-<ul>
-  <li><code>pytest</code>：指定したテストファイルを実行します。</li>
-  <li><code>--html=ファイル名.html</code>：実行結果をHTMLレポートとして出力します。</li>
-  <li><code>--self-contained-html</code>：画像などのレポート資材をHTMLファイル内に含めます。</li>
-</ul>
-        </div>
+          <div class="search-item">
+            <div class="search-item">
+              <h3>HTMLレポートを出力する</h3>
+              <p>テスト実行結果をHTMLファイルにまとめる基本形です。<code>pytest-html</code> プラグインが実行環境にインストールされている必要があります。</p>
+              <h4>基本形（PowerShell・コマンドプロンプト共通）</h4>
+              <pre
+                class="code">pytest 実行したいファイル名.py 実行したいファイル名.py 実行したいファイル名.py --html=出力するHTMLのファイル名.html --self-contained-html</pre>
+              <h4>今回のTrustBankの場合</h4>
+              <pre
+                class="code">pytest BK001_TrustBank.py BK002_TrustBank.py BK003_TrustBank.py BK004_TrustBank.py BK005_TrustBank.py BK006_TrustBank.py BK008_TrustBank.py BK009_TrustBank.py BK010_TrustBank.py BK011_TrustBank.py BK012_TrustBank.py BK013_TrustBank.py BK014_TrustBank.py BK015_TrustBank.py BK016_TrustBank.py BK017_TrustBank.py BK018_TrustBank.py BK019_TrustBank.py BK020_TrustBank.py BK021_TrustBank.py BK022_TrustBank.py EX01_TrustBank.py EX03_TrustBank.py EX04_TrustBank.py EX07_TrustBank.py EX08_TrustBank.py EX10_TrustBank.py LAY02_TrustBank.py LAY03_TrustBank.py --html=TrustBank_Report.html --self-contained-html</pre>
+              <div class="callout warn">1行で入力すればPowerShell・コマンドプロンプトのどちらでも使えます。</span></div>
+              <ul>
+                <li><code>pytest</code>：指定したテストファイルを実行します。</li>
+                <li><code>--html=ファイル名.html</code>：実行結果をHTMLレポートとして出力します。</li>
+                <li><code>--self-contained-html</code>：画像などのレポート資材をHTMLファイル内に含めます。</li>
+              </ul>
+            </div>
       </section>
 
       <section id="flow" class="guide-section">
@@ -1969,9 +1923,9 @@ def test_example(page, browser_start):
                 </ul>
               </div>
             </article>
-            
-            
-            
+
+
+
             <article class="reference-card">
               <div class="reference-card-heading"><span class="reference-project">BitBridge｜暗号資産共通処理</span><span
                   class="reference-purpose">session Fixture</span></div>
@@ -2204,7 +2158,7 @@ def pytest_runtest_makereport(item, call):
                   <td>pytestが各test itemとして収集。EX10の直接呼出とは違う。</td>
                   <td>実行コマンドの実例はなし</td>
                 </tr>
-                
+
                 <tr>
                   <td>ページ共通操作</td>
                   <td>PageObject class</td>
@@ -2365,8 +2319,8 @@ def pytest_runtest_makereport(item, call):
                     · 7～9、32～35行目</small></td>
                 <td>クラス・self.page・引数</td>
               </tr>
-              
-              
+
+
               <tr>
                 <td>ランダム・並列実行の実装例</td>
                 <td>模擬プロジェクト</td>
@@ -2712,7 +2666,8 @@ def pytest_runtest_makereport(item, call):
             <li><b>TypeError</b>：引数やデータ型が正しくなかった</li>
           </ol>
           <div class="callout warn">
-            <b>表記について</b><span>エラーメッセージはPlaywrightやpytestのバージョンによって表記が異なる場合があります。また、表の一部は代表的なエラー表示を短縮しています。</span></div>
+            <b>表記について</b><span>エラーメッセージはPlaywrightやpytestのバージョンによって表記が異なる場合があります。また、表の一部は代表的なエラー表示を短縮しています。</span>
+          </div>
         </div>
       </section>
       <footer class="footer">資料は調査したソースコードと実行説明を区別して記載しています。行番号は調査時点の目安です。<br><span>Playwright Applied Patterns ·
