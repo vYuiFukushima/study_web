@@ -75,8 +75,13 @@
   document.querySelectorAll(".language-python").forEach(highlightPython);
 
   async function copyTemplate(button) {
-    const code = button.closest(".template-code-wrap").querySelector("code");
+    const code = button.closest(".template-code-wrap").querySelector("pre code, pre");
     const status = button.nextElementSibling;
+    if (!code) {
+      status.textContent = "コピー対象のコードが見つかりません。";
+      return;
+    }
+
     try {
       if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(code.textContent);
