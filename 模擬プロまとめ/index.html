@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="模擬プロジェクト160 Pythonファイルからまとめた、Playwright応用テスト実践ガイド">
-  <title>Playwright 実践コードガイド | 模擬プロジェクト</title>
+  <title>Playwright | 模擬プロジェクト</title>
   <link rel="stylesheet" href="style.css">
 </head>
 
@@ -20,17 +20,17 @@
       <p class="search-count" id="search-count" aria-live="polite">全セクションを表示中</p>
       <nav id="toc" aria-label="目次">
         <a href="#structure">00　プロジェクト構成</a>
-        <a href="#lists">01　配列・for文</a>
-        <a href="#imports">02　import・テスト連携</a>
-        <a href="#images">03　Pillow画像比較</a>
-        <a href="#suite">04　テスト実行・組み合わせ</a>
-        <a href="#flow">05　条件分岐・例外</a>
-        <a href="#design">06　関数・クラス・PageObject</a>
-        <a href="#fixtures">07　Fixture・共通処理</a>
-        <a href="#patterns">08　書き方の比較</a>
-        <a href="#lookup">09　やりたいことから探す</a>
-        <a href="#pitfalls">10　エラー・注意点</a>
-        <a href="#templates">11　Playwrightの4つのひな形</a>
+        <a href="#templates">01　Playwrightの4つのひな形</a>
+        <a href="#lists">02　配列・for文</a>
+        <a href="#imports">03　import・テスト連携</a>
+        <a href="#images">04　Pillow画像比較</a>
+        <a href="#suite">05　テスト実行・組み合わせ</a>
+        <a href="#flow">06　条件分岐・例外</a>
+        <a href="#design">07　関数・クラス・PageObject</a>
+        <a href="#fixtures">08　Fixture・共通処理</a>
+        <a href="#patterns">09　書き方の比較</a>
+        <a href="#lookup">10　やりたいことから探す</a>
+        <a href="#pitfalls">11　エラー・注意点</a>
       </nav>
       <div class="sidebar-foot">調査日 <time datetime="2026-12-09">2026-12-09</time><br>対象: practiceproject</div>
     </aside>
@@ -180,12 +180,299 @@ pages/confirm.py
   └─ take_screenshot(...) -> 保存したPathを返す</pre>
           <p>Bank・Crypto・IoTの各 <code>pages</code> は同じ名前のモジュール（例:
             <code>pages.confirm</code>）を持つ別実装です。別アプリ領域を混在させて実行すると、同じトップレベルの <code>pages</code>
-            が衝突する可能性があります。原則として対象領域へ移動し、その領域のpytestとして実行します。</p>
+            が衝突する可能性があります。原則として対象領域へ移動し、その領域のpytestとして実行します。
+          </p>
         </div>
       </section>
 
-      <section id="lists" class="guide-section">
+      <section id="templates" class="guide-section">
         <div class="section-heading"><span class="section-no">01</span>
+          <div>
+            <p class="kicker">PYTHON FILE TEMPLATES</p>
+            <h2>Playwrightの4つのひな形</h2>
+          </div>
+        </div>
+        <p>以下は置き換え用の目印を含むひな形です。コード内の重複したメソッド名や未定義の変数も、提示された形のまま掲載しています。実行可能な完成形に整えたコードではありません。</p>
+        <div class="search-item">
+          <h3>conftest.py</h3>
+          <p>セッション単位のブラウザURL Fixtureと、テスト本体が失敗した際のスクリーンショット保存hookをまとめるひな形です。</p>
+          <div class="template-code-wrap"><button class="copy-code" type="button"
+              aria-label="conftest.pyのコードをコピー">コードをコピー</button><span class="copy-status" aria-live="polite"></span>
+            <pre class="code python-template"><code class="language-python">from pathlib import Path
+import pytest
+
+from pages.confirm import ConfirmPageObject
+
+@pytest.fixture(scope="session")
+def browser_start():
+    return (
+        (Path(__file__).parent / "対象ブラウザファイル名.html")
+        .resolve()
+        .as_uri()
+    )
+
+# ----------------------------------------
+# テスト失敗時のスクリーンショット自動保存
+# ----------------------------------------
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    report = outcome.get_result()
+
+    # テスト本体が失敗した場合のみ実行
+    if report.when == "call" and report.failed:
+
+        # テストで使用しているpageを取得
+        page = item.funcargs.get("page")
+
+        if page is not None:
+            # テスト名とフォルダ名
+            test_name = item.name
+            folder_name = test_name.removeprefix("test_")
+
+            # スクリーンショット保存（ConfirmPageObjectにtake_screenshotを作っている前提）
+            confirm_page = ConfirmPageObject(page)
+            confirm_page.take_screenshot(f"{test_name}_失敗", folder_name)
+
+# ----------------------------------------------------</code></pre>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>confirm.py</h3>
+          <p>PlaywrightのPageを保持するPageObjectと、日付・時刻を含む保存先へフルページスクリーンショットを保存するメソッドのひな形です。</p>
+          <div class="template-code-wrap"><button class="copy-code" type="button"
+              aria-label="confirm.pyのコードをコピー">コードをコピー</button><span class="copy-status" aria-live="polite"></span>
+            <pre class="code python-template"><code class="language-python">from playwright.sync_api import Page
+from pathlib import Path
+from datetime import datetime
+
+# スクショと表示テキスト確認用
+
+class ConfirmPageObject:
+    def __init__(self, page: Page):
+        self.page = page
+
+    # -----------------------------
+    # スクリーンショット取得
+    # -----------------------------
+    def take_screenshot(self, test_name, folder_name):
+        # 保存先フォルダ
+        year = datetime.now().strftime("%Y%m%d")
+        save_dir = (
+            Path(__file__).resolve().parent.parent
+            / "screenshot"
+            / f"{year}_{folder_name}"
+        )
+        save_dir.mkdir(parents=True, exist_ok=True)
+
+        # 現在日時
+        now = datetime.now().strftime("%H%M%S")
+
+        # ファイル名
+        file_path = save_dir / f"{now}_{test_name}.png"
+
+        # スクリーンショット保存
+        self.page.screenshot(path=file_path, full_page=True)
+        return file_path
+
+    # フォルダ名、ファイル名は必要に応じて変更して使う。</code></pre>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>pageobject.py</h3>
+          <p>クリック・入力・選択・キーボード操作をPageObjectのメソッドとしてまとめるひな形です。プレースホルダーと重複したメソッド名は提示どおりです。</p>
+          <div class="template-code-wrap"><button class="copy-code" type="button"
+              aria-label="pageobject.pyのコードをコピー">コードをコピー</button><span class="copy-status" aria-live="polite"></span>
+            <pre class="code python-template"><code class="language-python">from playwright.sync_api import Page
+
+class クラス名:
+
+    def __init__(self, page: Page):
+        self.page = page
+
+    # -----------------------------
+    # クリック
+    # -----------------------------
+    def メソッド名(self):
+        self.page.get_by_role("role名", name="name").click()
+
+    # -----------------------------
+    # 入力（既存の内容を消してから入力する）
+    # -----------------------------
+    def メソッド名(self, 引数):
+        self.page.locator("ロケータ").fill(引数)
+
+    # -----------------------------
+    # 入力（既存の内容を消してから全角文字を入力する）
+    # -----------------------------
+    def メソッド名(self, 引数, 引数2):
+        textbox = self.page.get_by_role("role名", name="name")
+        textbox.fill("")
+        textbox.press_sequentially(引数)
+        self.page.get_by_role("role名").select_option(label=引数2)
+
+    # -----------------------------
+    # プルダウン
+    # -----------------------------
+    def メソッド名(self):
+        self.page.get_by_role("role名").select_option(label="value名")
+
+    # キーボード系
+    # -----------------------------
+    # Tabキー押下　特定のボタンや入力欄ではなく、ページ全体に対して押したい場合
+    # -----------------------------
+    def press_tab(self):
+        self.page.keyboard.press("Tab")
+
+    # -----------------------------
+    # Tabキー押下　特定の入力欄にフォーカスしてTabキーを押す
+    # -----------------------------
+    def press_tab(self):
+        self.page.get_by_role("role名", name="name").press("Tab")
+
+    # -----------------------------
+    # Enterキー押下
+    # -----------------------------
+    def press_enter(self):
+        self.page.keyboard.press("Enter")
+
+    # -----------------------------
+    # Tabキー押下
+    # -----------------------------
+    def press_tab(self):
+        self.page.keyboard.press("Tab")
+
+    # -----------------------------
+    # Escキー押下
+    # -----------------------------
+    def press_escape(self):
+        self.page.keyboard.press("Escape")
+
+    # -----------------------------
+    # Backspaceキー押下
+    # -----------------------------
+    def press_backspace(self):
+        self.page.keyboard.press("Backspace")
+
+    # -----------------------------
+    # Deleteキー押下
+    # -----------------------------
+    def press_delete(self):
+        self.page.keyboard.press("Delete")
+
+    # -----------------------------
+    # 矢印キー押下
+    # -----------------------------
+    def press_arrow_up(self):
+        self.page.keyboard.press("ArrowUp")
+
+    def press_arrow_down(self):
+        self.page.keyboard.press("ArrowDown")
+
+    def press_arrow_left(self):
+        self.page.keyboard.press("ArrowLeft")
+
+    def press_arrow_right(self):
+        self.page.keyboard.press("ArrowRight")
+
+    # -----------------------------
+    # Home / Endキー押下
+    # -----------------------------
+    def press_home(self):
+        self.page.keyboard.press("Home")
+
+    def press_end(self):
+        self.page.keyboard.press("End")
+
+    # -----------------------------
+    # ファンクションキー押下
+    # -----------------------------
+    def press_f1(self):
+        self.page.keyboard.press("F1")
+
+    def press_f5(self):
+        self.page.keyboard.press("F5")
+
+    # -----------------------------
+    # Ctrl + A（全選択）
+    # -----------------------------
+    def press_ctrl_a(self):
+        self.page.keyboard.press("Control+A")
+
+    # -----------------------------
+    # Ctrl + C（コピー）
+    # -----------------------------
+    def press_ctrl_c(self):
+        self.page.keyboard.press("Control+C")
+
+    # -----------------------------
+    # Ctrl + V（貼り付け）
+    # -----------------------------
+    def press_ctrl_v(self):
+        self.page.keyboard.press("Control+V")</code></pre>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>testfile.py</h3>
+          <p>FixtureからPageを受け取り、PageObjectを生成して画面操作とexpectによる検証を組み合わせるテストファイルのひな形です。</p>
+          <div class="template-code-wrap"><button class="copy-code" type="button"
+              aria-label="testfile.pyのコードをコピー">コードをコピー</button><span class="copy-status" aria-live="polite"></span>
+            <pre class="code python-template"><code class="language-python">from playwright.sync_api import Page
+from フォルダ名.ファイル名 import クラス名  # 読み込みたいpegeobjectを指定する。
+from pages.TransactionPage import Transaction
+
+from playwright.sync_api import expect  # expectを使用する場合に書く
+
+class TestPageObject:
+    def test_メソッド名(self, page: Page, browser_start):
+
+        # -------------- PageObject ---------------------------------
+        変数名 = クラス名(page)
+        変数名2 = Transaction2(page)
+        # -----------------------------------------------------------
+
+        # -------------- ブラウザの起動 -------------------------------
+        page.goto(browser_start)
+        # ------------------------------------------------------------
+        # -------------- スクリーンショット -------------------------
+        confirm_page.take_screenshot("ファイル名", "フォルダ名")
+        # ------------------------------------------------------------
+
+        # -------------- PageObjectの操作を使う ---------------------------------
+
+        変数名2.メソッド名()
+        変数名2.メソッド名(引数)
+        # メソッド名はpageobjectで使用しているメソッド名
+        # -----------------------------------------------------------
+
+        # -------------- アサーション -------------------------
+        # 要素が表示されている / されていない
+        expect(page.get_by_text("表示テキスト")).to_be_visible()
+        expect(page.get_by_text("表示テキスト")).not_to_be_visible()
+
+        # テキストの完全一致 / 部分一致
+        expect(page.get_by_test_id("test_id")).to_have_text("表示テキスト")
+        expect(page.get_by_test_id("test_id")).to_contain_text("表示テキスト")
+
+        # 入力欄の値
+        expect(page.get_by_label("ラベル名")).to_have_value("value")
+
+        # チェック状態・活性状態
+        expect(page.get_by_label("ラベル名")).to_be_checked()
+        expect(page.get_by_role("role名", name="name")).to_be_enabled()
+
+        # 要素の個数（テーブルの行数チェックなどに便利）
+        expect(page.get_by_role("role名")).to_have_count(6)
+
+        # ページ自体の状態
+        expect(page).to_have_title("ページタイトル名")
+        expect(page).to_have_url(ページURL)
+        # ------------------------------------------------------------</code></pre>
+          </div>
+        </div>
+      </section>
+      <section id="lists" class="guide-section">
+        <div class="section-heading"><span class="section-no">02</span>
           <div>
             <p class="kicker">DATA-DRIVEN TESTS</p>
             <h2>配列（list）とfor文</h2>
@@ -528,7 +815,8 @@ for case in cases:
           <p>キーは文字列で指定し、値は <code>case["input"]</code> のように取得します。存在しないキーは
             <code>KeyError</code>。必須キーを揃え、間違った綴りがないようにします。プロジェクト内のPythonテストで辞書データセットや <code>.items()</code>
             の使用は確認できません。この例は実例ではなく、実在する温度リストテストを拡張するための形です。複数ボタンのループもPythonテストでは未確認です。IoTの
-            <code>Transaction.click_lock_unlock_Btn(lock)</code> はボタン名を引数にできますが、実例では個別に1回ずつ呼びます。</p>
+            <code>Transaction.click_lock_unlock_Btn(lock)</code> はボタン名を引数にできますが、実例では個別に1回ずつ呼びます。
+          </p>
           <div class="reference-cards">
             <article class="reference-card">
               <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT</span><span
@@ -585,7 +873,8 @@ def enter_values(transaction_page, values):
         transaction_page.input_temperature(value)</pre>
           <p><code>zip</code>
             は対応する位置の要素をまとめますが、長さが違うと短い方に合わせて余りを捨てます。必要なら長さを先にassertします。二重forは処理回数が掛け算になり、失敗箇所が分かりにくくなるため、本当に全組み合わせが必要な場合だけ使います。調査したPythonファイルでは
-            <code>zip</code>・二重for・リストを引数として受け取る共通関数の実例は見つかりませんでした。</p>
+            <code>zip</code>・二重for・リストを引数として受け取る共通関数の実例は見つかりませんでした。
+          </p>
           <div class="reference-cards">
             <article class="reference-card">
               <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT PageObject</span><span
@@ -632,7 +921,7 @@ else:
       </section>
 
       <section id="imports" class="guide-section">
-        <div class="section-heading"><span class="section-no">02</span>
+        <div class="section-heading"><span class="section-no">03</span>
           <div>
             <p class="kicker">MODULES & TEST REUSE</p>
             <h2>import・別ファイルのテスト連携</h2>
@@ -651,7 +940,8 @@ import re
 from IO001_HomePulse import TestPageObject as IO001Test</pre>
           <p><code>from module import Name</code> は指定したクラス・関数名で直接使えます。<code>import module</code> は
             <code>module.Name</code> 形式です。<code>as</code> は別名で、同名クラスが複数ファイルにある際の区別に役立ちます。PageObjectは通常
-            <code>pages.&lt;module&gt;</code> からimportします。</p>
+            <code>pages.&lt;module&gt;</code> からimportします。
+          </p>
           <div class="reference-cards">
             <article class="reference-card">
               <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT</span><span
@@ -931,7 +1221,8 @@ def test_EX10_HomePulse(self, page, browser_start):
               名、循環importで <code>ModuleNotFoundError</code> / 誤ったモジュール読込が起きないか確認します。</li>
             <li><b>相対import:</b> 実コードは <code>from pages.confirm import ...</code> や
               <code>from IO001_HomePulse import ...</code> のようなimportです。<code>from .pages import ...</code>
-              のようなドット相対importは確認できませんでした。相対importへ変えるならpackage構成とpytest起動位置も合わせて変更・検証します。</li>
+              のようなドット相対importは確認できませんでした。相対importへ変えるならpackage構成とpytest起動位置も合わせて変更・検証します。
+            </li>
           </ul>
           <div class="callout"><b>直接呼び出しより安全な代替</b><span>共有したい「前提準備」を <code>def prepare_locked_state(page): ...</code>
               のような普通の関数へ分け、各テストがその関数を呼びます。独立したテストとして実行・集計したいケースは、それぞれをpytestに収集させる設計にします。</span></div>
@@ -939,7 +1230,7 @@ def test_EX10_HomePulse(self, page, browser_start):
       </section>
 
       <section id="images" class="guide-section">
-        <div class="section-heading"><span class="section-no">03</span>
+        <div class="section-heading"><span class="section-no">04</span>
           <div>
             <p class="kicker">VISUAL REGRESSION</p>
             <h2>Pillowによる画像差分比較</h2>
@@ -975,7 +1266,8 @@ assert diff.getbbox() is None, "画像に相違があります"</pre>
             <b>実コードにない処理を混同しない</b><span>今回確認した4ファイルでは画像サイズ比較・crop・領域限定比較・差分画像の保存はありません。<code>convert("RGB")</code>
               はサイズを揃えません。寸法違いでは <code>ImageChops.difference</code> が例外になるため、堅牢化するなら
               <code>before.size == after.size</code>
-              を先に検証します。日時・アニメーション・アンチエイリアスも差分要因です。しきい値2はプロジェクト実例の値であり、目的を確認せず緩めないこと。</span></div>
+              を先に検証します。日時・アニメーション・アンチエイリアスも差分要因です。しきい値2はプロジェクト実例の値であり、目的を確認せず緩めないこと。</span>
+          </div>
           <div class="reference-cards">
             <article class="reference-card">
               <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT</span><span
@@ -1174,7 +1466,7 @@ assert diff.getbbox() is None, "画像に相違があります"</pre>
       </section>
 
       <section id="suite" class="guide-section">
-        <div class="section-heading"><span class="section-no">04</span>
+        <div class="section-heading"><span class="section-no">05</span>
           <div>
             <p class="kicker">SUITE EXECUTION</p>
             <h2>テストの組み合わせ・実行・集計</h2>
@@ -1214,7 +1506,8 @@ assert diff.getbbox() is None, "画像に相違があります"</pre>
           </ul>
           <div class="callout warn">
             <b>順序依存と並列化</b><span>pytestに複数ファイルを渡すことと、テストメソッドを手動で直列呼び出しすることは別です。明示的なメソッド順は直接呼び出しで成立します。pytestの収集順に依存するテストは避け、各テストが前処理・後処理で独立するようにします。複数ファイルをコマンドに列挙したときの順番保証も、pytest
-              pluginや設定を含めて実行環境で確認してください。</span></div>
+              pluginや設定を含めて実行環境で確認してください。</span>
+          </div>
           <div class="reference-cards">
             <article class="reference-card">
               <div class="reference-card-heading"><span class="reference-project">TrustBank｜銀行</span><span
@@ -1301,7 +1594,8 @@ assert diff.getbbox() is None, "画像に相違があります"</pre>
           <h3>実際の自動収集に関する結論</h3>
           <p>Pythonファイル名は機能ID形式で、<code>pytest.ini</code> 等の設定ファイルは今回の一覧に見当たりませんでした。テストメソッド名は <code>test_...</code>、クラス名は
             <code>TestPageObject</code> です。実行説明には個別ファイル指定が多数あります。ルートからの全件収集が期待どおりかは、実行環境で
-            <code>pytest --collect-only</code> を実行して収集件数・対象を確認してください。</p>
+            <code>pytest --collect-only</code> を実行して収集件数・対象を確認してください。
+          </p>
           <pre class="code"># 対象プロジェクトフォルダへ移動して、まず収集内容を確認
 pytest --collect-only -q EX01_HomePulse.py
 
@@ -1314,7 +1608,7 @@ pytest EX10_HomePulse.py -v</pre>
       </section>
 
       <section id="flow" class="guide-section">
-        <div class="section-heading"><span class="section-no">05</span>
+        <div class="section-heading"><span class="section-no">06</span>
           <div>
             <p class="kicker">CONTROL FLOW</p>
             <h2>条件分岐・繰り返し・例外処理</h2>
@@ -1333,7 +1627,8 @@ pytest EX10_HomePulse.py -v</pre>
         expect(invalid_message).to_be_visible()</pre>
           <p><code>if</code> は条件が真のときだけ処理、<code>elif</code> は前の条件が偽のとき追加条件、<code>else</code>
             はそれ以外を処理します。<code>and</code> は全条件、<code>or</code> はどれかの条件が真か判定。プロジェクトのFixture hookにも
-            <code>report.when == "call" and report.failed</code> があります。対象ファイルの条件により失敗時のみ撮影します。</p>
+            <code>report.when == "call" and report.failed</code> があります。対象ファイルの条件により失敗時のみ撮影します。
+          </p>
           <div class="reference-cards">
             <article class="reference-card">
               <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT</span><span
@@ -1471,7 +1766,7 @@ except AssertionError:
       </section>
 
       <section id="design" class="guide-section">
-        <div class="section-heading"><span class="section-no">06</span>
+        <div class="section-heading"><span class="section-no">07</span>
           <div>
             <p class="kicker">FUNCTIONS & PAGE OBJECTS</p>
             <h2>関数・クラス・PageObject</h2>
@@ -1754,7 +2049,7 @@ before = Image.open(before_img).convert("RGB")</pre>
       </section>
 
       <section id="fixtures" class="guide-section">
-        <div class="section-heading"><span class="section-no">07</span>
+        <div class="section-heading"><span class="section-no">08</span>
           <div>
             <p class="kicker">FIXTURE LIFECYCLE</p>
             <h2>Fixture・conftest.py・失敗時処理</h2>
@@ -1780,7 +2075,8 @@ def test_example(page, browser_start):
           <div class="callout">
             <b>scopeを過剰に共有しない</b><span>scopeにはfunction（各テスト）、class、module、package、sessionがあります。ここでsession共有なのはURL文字列であってBrowser/Pageではありません。テスト関数はPlaywright
               pytest pluginの <code>page</code> fixtureを受け取っています。ブラウザ・context・pageを自前で起動/closeする処理やsession scopeのPage
-              fixtureは今回確認していません。</span></div>
+              fixtureは今回確認していません。</span>
+          </div>
           <div class="reference-cards">
             <article class="reference-card">
               <div class="reference-card-heading"><span class="reference-project">HomePulse｜IoT共通処理</span><span
@@ -2108,7 +2404,7 @@ def pytest_runtest_makereport(item, call):
       </section>
 
       <section id="patterns" class="guide-section">
-        <div class="section-heading"><span class="section-no">08</span>
+        <div class="section-heading"><span class="section-no">09</span>
           <div>
             <p class="kicker">PATTERN COMPARISON</p>
             <h2>同じ目的の書き方を比較</h2>
@@ -2187,7 +2483,7 @@ def pytest_runtest_makereport(item, call):
       </section>
 
       <section id="lookup" class="guide-section">
-        <div class="section-heading"><span class="section-no">09</span>
+        <div class="section-heading"><span class="section-no">10</span>
           <div>
             <p class="kicker">CODE INDEX</p>
             <h2>やりたいことから参考コードを探す</h2>
@@ -2389,363 +2685,314 @@ def pytest_runtest_makereport(item, call):
       </section>
 
       <section id="pitfalls" class="guide-section">
-        <div class="section-heading"><span class="section-no">10</span>
+        <div class="section-heading"><span class="section-no">11</span>
           <div>
             <p class="kicker">DEBUGGING NOTES</p>
-            <h2>エラー・間違いやすい点</h2>
+            <h2>Playwright エラーメッセージ一覧</h2>
           </div>
         </div>
         <div class="search-item">
+          <h3>Playwright エラーメッセージ一覧</h3>
+          <p>エラー文は環境やPlaywright・pytestのバージョンにより表記が異なる場合があります。以下には代表的な表示を短縮して掲載しています。</p>
+        </div>
+        <div class="search-item">
+          <h3>1. Python・import関連</h3>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>症状</th>
-                  <th>起こりやすい原因</th>
-                  <th>まず確認</th>
+                  <th>No.</th>
+                  <th>エラーメッセージ</th>
+                  <th>主な原因</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td><code>ModuleNotFoundError: pages</code></td>
-                  <td>実行場所/pytestのimport pathがプロジェクトと不一致</td>
-                  <td>該当アプリフォルダへ移動しpytest実行。別のpages名との衝突も見る。</td>
+                  <td>1</td>
+                  <td><code>ModuleNotFoundError</code></td>
+                  <td>モジュールが見つからない</td>
                 </tr>
                 <tr>
-                  <td><code>cannot import name</code> / circular import</td>
-                  <td>クラス名・ファイル名の誤り、互いにimportする循環構造</td>
-                  <td>from行、定義名、import依存方向を確認。共通関数を独立モジュールへ移す。</td>
+                  <td>2</td>
+                  <td><code>ImportError</code></td>
+                  <td>モジュールやクラスを正しく読み込めない</td>
                 </tr>
                 <tr>
-                  <td><code>IndexError</code></td>
-                  <td>リスト件数より大きい添字、空リスト</td>
-                  <td><code>len(list)</code>、append回数、0始まりを確認。</td>
+                  <td>3</td>
+                  <td><code>NameError</code></td>
+                  <td>定義されていない変数を使用</td>
                 </tr>
                 <tr>
+                  <td>4</td>
+                  <td><code>FileNotFoundError</code></td>
+                  <td>指定したファイルが存在しない</td>
+                </tr>
+                <tr>
+                  <td>5</td>
+                  <td><code>AttributeError</code></td>
+                  <td>オブジェクトに存在しない属性・メソッドを使用</td>
+                </tr>
+                <tr>
+                  <td>6</td>
+                  <td><code>TypeError</code></td>
+                  <td>関数に渡した引数の型や数が不適切</td>
+                </tr>
+                <tr>
+                  <td>7</td>
+                  <td><code>SyntaxError</code></td>
+                  <td>Pythonの文法が間違っている</td>
+                </tr>
+                <tr>
+                  <td>8</td>
+                  <td><code>IndentationError</code></td>
+                  <td>インデント（字下げ）が正しくない</td>
+                </tr>
+                <tr>
+                  <td>9</td>
                   <td><code>KeyError</code></td>
-                  <td>辞書キーの綴り違い/欠落</td>
-                  <td>データ定義とアクセスキーを同じ表記で照合。</td>
+                  <td>辞書に存在しないキーを指定</td>
                 </tr>
                 <tr>
-                  <td>期待値はずれ・<code>NameError</code></td>
-                  <td>変数の大文字/小文字、似た名前、copy-paste漏れ</td>
-                  <td>実例の <code>first_total</code> 二重assertを参考に、計算した値と検証値が同じ項目か確認。</td>
-                </tr>
-                <tr>
-                  <td><code>TypeError</code> 引数数違い</td>
-                  <td>直接呼ぶtest method / POMの引数が定義と不一致</td>
-                  <td>定義と全call siteの引数を照合。fixtureを注入するpytest呼出しと普通の関数呼出しを区別。</td>
-                </tr>
-                <tr>
-                  <td>fixture not found / scope mismatch</td>
-                  <td>conftestの探索範囲、fixture名、scopeの関係</td>
-                  <td>対象テスト配下のconftest、引数名、<code>pytest --fixtures</code> を確認。</td>
-                </tr>
-                <tr>
-                  <td>画像差分の例外・常時不一致</td>
-                  <td>サイズ/モード違い、フルページ高さ、動的領域、許容差</td>
-                  <td>両画像のsize/mode、撮影タイミング、差分マスク、pixel閾値を確認。</td>
-                </tr>
-                <tr>
-                  <td>テストが見つからない</td>
-                  <td>ファイル名が既定収集pattern外、対象フォルダ違い</td>
-                  <td><code>pytest --collect-only -q 対象.py</code>。ID形式のファイルは明示指定を基本にする。</td>
-                </tr>
-                <tr>
-                  <td>失敗が成功に見える</td>
-                  <td>exceptでAssertionErrorを握りつぶす、直接呼び出しの件数誤認</td>
-                  <td>例外を再送出し、pytest reportが何件かを分けて確認。</td>
+                  <td>10</td>
+                  <td><code>IndexError</code></td>
+                  <td>リストの範囲外の番号を指定</td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <p class="small-note">コードで実際に確認できた懸念と、一般的に起こりやすいPython/pytest上の診断ポイントを分けて記載しています。</p>
         </div>
-      </section>
-      <section id="templates" class="guide-section">
-        <div class="section-heading"><span class="section-no">11</span>
-          <div>
-            <p class="kicker">PYTHON FILE TEMPLATES</p>
-            <h2>Playwrightの4つのひな形</h2>
-          </div>
-        </div>
-        <p>以下は置き換え用の目印を含むひな形です。コード内の重複したメソッド名や未定義の変数も、提示された形のまま掲載しています。実行可能な完成形に整えたコードではありません。</p>
         <div class="search-item">
-          <h3>conftest.py</h3>
-          <p>セッション単位のブラウザURL Fixtureと、テスト本体が失敗した際のスクリーンショット保存hookをまとめるひな形です。</p>
-          <div class="template-code-wrap"><button class="copy-code" type="button"
-              aria-label="conftest.pyのコードをコピー">コードをコピー</button><span class="copy-status" aria-live="polite"></span>
-            <pre class="code python-template"><code class="language-python">from pathlib import Path
-import pytest
-
-from pages.confirm import ConfirmPageObject
-
-@pytest.fixture(scope="session")
-def browser_start():
-    return (
-        (Path(__file__).parent / "対象ブラウザファイル名.html")
-        .resolve()
-        .as_uri()
-    )
-
-# ----------------------------------------
-# テスト失敗時のスクリーンショット自動保存
-# ----------------------------------------
-@pytest.hookimpl(hookwrapper=True)
-def pytest_runtest_makereport(item, call):
-    outcome = yield
-    report = outcome.get_result()
-
-    # テスト本体が失敗した場合のみ実行
-    if report.when == "call" and report.failed:
-
-        # テストで使用しているpageを取得
-        page = item.funcargs.get("page")
-
-        if page is not None:
-            # テスト名とフォルダ名
-            test_name = item.name
-            folder_name = test_name.removeprefix("test_")
-
-            # スクリーンショット保存（ConfirmPageObjectにtake_screenshotを作っている前提）
-            confirm_page = ConfirmPageObject(page)
-            confirm_page.take_screenshot(f"{test_name}_失敗", folder_name)
-
-# ----------------------------------------------------</code></pre>
+          <h3>2. pytest関連</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>No.</th>
+                  <th>エラーメッセージ</th>
+                  <th>主な原因</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>11</td>
+                  <td><code>fixture 'xxx' not found</code></td>
+                  <td>指定したfixtureが見つからない</td>
+                </tr>
+                <tr>
+                  <td>12</td>
+                  <td><code>function uses no argument 'xxx'</code></td>
+                  <td>parametrizeとテスト関数の引数が不一致</td>
+                </tr>
+                <tr>
+                  <td>13</td>
+                  <td><code>ERROR: file or directory not found</code></td>
+                  <td>実行対象のファイルが見つからない</td>
+                </tr>
+                <tr>
+                  <td>14</td>
+                  <td><code>ImportError while importing test module</code></td>
+                  <td>テストファイルの読み込みに失敗</td>
+                </tr>
+                <tr>
+                  <td>15</td>
+                  <td><code>ScopeMismatch</code></td>
+                  <td>fixtureのスコープが一致していない</td>
+                </tr>
+                <tr>
+                  <td>16</td>
+                  <td><code>PytestCollectionWarning</code></td>
+                  <td>pytestがテストとして収集する際に警告が発生</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
         <div class="search-item">
-          <h3>confirm.py</h3>
-          <p>PlaywrightのPageを保持するPageObjectと、日付・時刻を含む保存先へフルページスクリーンショットを保存するメソッドのひな形です。</p>
-          <div class="template-code-wrap"><button class="copy-code" type="button"
-              aria-label="confirm.pyのコードをコピー">コードをコピー</button><span class="copy-status" aria-live="polite"></span>
-            <pre class="code python-template"><code class="language-python">from playwright.sync_api import Page
-from pathlib import Path
-from datetime import datetime
-
-# スクショと表示テキスト確認用
-
-class ConfirmPageObject:
-    def __init__(self, page: Page):
-        self.page = page
-
-    # -----------------------------
-    # スクリーンショット取得
-    # -----------------------------
-    def take_screenshot(self, test_name, folder_name):
-        # 保存先フォルダ
-        year = datetime.now().strftime("%Y%m%d")
-        save_dir = (
-            Path(__file__).resolve().parent.parent
-            / "screenshot"
-            / f"{year}_{folder_name}"
-        )
-        save_dir.mkdir(parents=True, exist_ok=True)
-
-        # 現在日時
-        now = datetime.now().strftime("%H%M%S")
-
-        # ファイル名
-        file_path = save_dir / f"{now}_{test_name}.png"
-
-        # スクリーンショット保存
-        self.page.screenshot(path=file_path, full_page=True)
-        return file_path
-
-    # フォルダ名、ファイル名は必要に応じて変更して使う。</code></pre>
+          <h3>3. Playwright操作関連</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>No.</th>
+                  <th>エラーメッセージ</th>
+                  <th>主な原因</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>17</td>
+                  <td><code>TimeoutError: Locator.click: Timeout ... exceeded.</code></td>
+                  <td>クリック対象が見つからない・クリックできない</td>
+                </tr>
+                <tr>
+                  <td>18</td>
+                  <td><code>TimeoutError: Locator.fill: Timeout ... exceeded.</code></td>
+                  <td>入力対象が見つからない・入力できない</td>
+                </tr>
+                <tr>
+                  <td>19</td>
+                  <td><code>TimeoutError: Page.goto: Timeout ... exceeded.</code></td>
+                  <td>ページの読み込みが制限時間内に完了しない</td>
+                </tr>
+                <tr>
+                  <td>20</td>
+                  <td><code>TimeoutError: Page.wait_for_selector: Timeout ... exceeded.</code></td>
+                  <td>指定した要素が制限時間内に表示されない</td>
+                </tr>
+                <tr>
+                  <td>21</td>
+                  <td><code>Error: strict mode violation</code></td>
+                  <td>複数の要素が見つかり、対象を1つに特定できない</td>
+                </tr>
+                <tr>
+                  <td>22</td>
+                  <td><code>Error: Target page, context or browser has been closed</code></td>
+                  <td>ページ・ブラウザなどが既に閉じられている</td>
+                </tr>
+                <tr>
+                  <td>23</td>
+                  <td><code>Error: Element is not visible</code></td>
+                  <td>操作対象の要素が表示されていない</td>
+                </tr>
+                <tr>
+                  <td>24</td>
+                  <td><code>Error: Element is not enabled</code></td>
+                  <td>操作対象のボタンなどが無効になっている</td>
+                </tr>
+                <tr>
+                  <td>25</td>
+                  <td><code>Error: Element is not attached to the DOM</code></td>
+                  <td>操作対象の要素がHTMLから削除されている</td>
+                </tr>
+                <tr>
+                  <td>26</td>
+                  <td><code>Error: Page is navigating and changing the content</code></td>
+                  <td>ページ遷移などで画面の内容が変化している</td>
+                </tr>
+                <tr>
+                  <td>27</td>
+                  <td><code>Error: net::ERR_CONNECTION_REFUSED</code></td>
+                  <td>接続先のサーバーに接続できない</td>
+                </tr>
+                <tr>
+                  <td>28</td>
+                  <td><code>Error: net::ERR_NAME_NOT_RESOLVED</code></td>
+                  <td>接続先のドメイン名を解決できない</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
         <div class="search-item">
-          <h3>pageobject.py</h3>
-          <p>クリック・入力・選択・キーボード操作をPageObjectのメソッドとしてまとめるひな形です。プレースホルダーと重複したメソッド名は提示どおりです。</p>
-          <div class="template-code-wrap"><button class="copy-code" type="button"
-              aria-label="pageobject.pyのコードをコピー">コードをコピー</button><span class="copy-status" aria-live="polite"></span>
-            <pre class="code python-template"><code class="language-python">from playwright.sync_api import Page
-
-class クラス名:
-
-    def __init__(self, page: Page):
-        self.page = page
-
-    # -----------------------------
-    # クリック
-    # -----------------------------
-    def メソッド名(self):
-        self.page.get_by_role("role名", name="name").click()
-
-    # -----------------------------
-    # 入力（既存の内容を消してから入力する）
-    # -----------------------------
-    def メソッド名(self, 引数):
-        self.page.locator("ロケータ").fill(引数)
-
-    # -----------------------------
-    # 入力（既存の内容を消してから全角文字を入力する）
-    # -----------------------------
-    def メソッド名(self, 引数, 引数2):
-        textbox = self.page.get_by_role("role名", name="name")
-        textbox.fill("")
-        textbox.press_sequentially(引数)
-        self.page.get_by_role("role名").select_option(label=引数2)
-
-    # -----------------------------
-    # プルダウン
-    # -----------------------------
-    def メソッド名(self):
-        self.page.get_by_role("role名").select_option(label="value名")
-
-    # キーボード系
-    # -----------------------------
-    # Tabキー押下　特定のボタンや入力欄ではなく、ページ全体に対して押したい場合
-    # -----------------------------
-    def press_tab(self):
-        self.page.keyboard.press("Tab")
-
-    # -----------------------------
-    # Tabキー押下　特定の入力欄にフォーカスしてTabキーを押す
-    # -----------------------------
-    def press_tab(self):
-        self.page.get_by_role("role名", name="name").press("Tab")
-
-    # -----------------------------
-    # Enterキー押下
-    # -----------------------------
-    def press_enter(self):
-        self.page.keyboard.press("Enter")
-
-    # -----------------------------
-    # Tabキー押下
-    # -----------------------------
-    def press_tab(self):
-        self.page.keyboard.press("Tab")
-
-    # -----------------------------
-    # Escキー押下
-    # -----------------------------
-    def press_escape(self):
-        self.page.keyboard.press("Escape")
-
-    # -----------------------------
-    # Backspaceキー押下
-    # -----------------------------
-    def press_backspace(self):
-        self.page.keyboard.press("Backspace")
-
-    # -----------------------------
-    # Deleteキー押下
-    # -----------------------------
-    def press_delete(self):
-        self.page.keyboard.press("Delete")
-
-    # -----------------------------
-    # 矢印キー押下
-    # -----------------------------
-    def press_arrow_up(self):
-        self.page.keyboard.press("ArrowUp")
-
-    def press_arrow_down(self):
-        self.page.keyboard.press("ArrowDown")
-
-    def press_arrow_left(self):
-        self.page.keyboard.press("ArrowLeft")
-
-    def press_arrow_right(self):
-        self.page.keyboard.press("ArrowRight")
-
-    # -----------------------------
-    # Home / Endキー押下
-    # -----------------------------
-    def press_home(self):
-        self.page.keyboard.press("Home")
-
-    def press_end(self):
-        self.page.keyboard.press("End")
-
-    # -----------------------------
-    # ファンクションキー押下
-    # -----------------------------
-    def press_f1(self):
-        self.page.keyboard.press("F1")
-
-    def press_f5(self):
-        self.page.keyboard.press("F5")
-
-    # -----------------------------
-    # Ctrl + A（全選択）
-    # -----------------------------
-    def press_ctrl_a(self):
-        self.page.keyboard.press("Control+A")
-
-    # -----------------------------
-    # Ctrl + C（コピー）
-    # -----------------------------
-    def press_ctrl_c(self):
-        self.page.keyboard.press("Control+C")
-
-    # -----------------------------
-    # Ctrl + V（貼り付け）
-    # -----------------------------
-    def press_ctrl_v(self):
-        self.page.keyboard.press("Control+V")</code></pre>
+          <h3>4. expect・アサーション関連</h3>
+          <p>テストで結果を確認するときによく発生するエラーです。</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>No.</th>
+                  <th>エラーメッセージ</th>
+                  <th>主な原因</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>29</td>
+                  <td><code>AssertionError</code></td>
+                  <td>assertによる条件確認が失敗</td>
+                </tr>
+                <tr>
+                  <td>30</td>
+                  <td><code>TimeoutError: Locator expected to be visible</code></td>
+                  <td>表示されることを期待したが表示されない</td>
+                </tr>
+                <tr>
+                  <td>31</td>
+                  <td><code>TimeoutError: Locator expected to be hidden</code></td>
+                  <td>非表示になることを期待したが非表示にならない</td>
+                </tr>
+                <tr>
+                  <td>32</td>
+                  <td><code>TimeoutError: Locator expected to have text</code></td>
+                  <td>期待したテキストと一致しない</td>
+                </tr>
+                <tr>
+                  <td>33</td>
+                  <td><code>TimeoutError: Locator expected to have count</code></td>
+                  <td>期待した要素数と実際の要素数が異なる</td>
+                </tr>
+                <tr>
+                  <td>34</td>
+                  <td><code>TimeoutError: Locator expected to be enabled</code></td>
+                  <td>有効になることを期待したが有効にならない</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
         <div class="search-item">
-          <h3>testfile.py</h3>
-          <p>FixtureからPageを受け取り、PageObjectを生成して画面操作とexpectによる検証を組み合わせるテストファイルのひな形です。</p>
-          <div class="template-code-wrap"><button class="copy-code" type="button"
-              aria-label="testfile.pyのコードをコピー">コードをコピー</button><span class="copy-status" aria-live="polite"></span>
-            <pre class="code python-template"><code class="language-python">from playwright.sync_api import Page
-from フォルダ名.ファイル名 import クラス名  # 読み込みたいpegeobjectを指定する。
-from pages.TransactionPage import Transaction
-
-from playwright.sync_api import expect  # expectを使用する場合に書く
-
-class TestPageObject:
-    def test_メソッド名(self, page: Page, browser_start):
-
-        # -------------- PageObject ---------------------------------
-        変数名 = クラス名(page)
-        変数名2 = Transaction2(page)
-        # -----------------------------------------------------------
-
-        # -------------- ブラウザの起動 -------------------------------
-        page.goto(browser_start)
-        # ------------------------------------------------------------
-        # -------------- スクリーンショット -------------------------
-        confirm_page.take_screenshot("ファイル名", "フォルダ名")
-        # ------------------------------------------------------------
-
-        # -------------- PageObjectの操作を使う ---------------------------------
-
-        変数名2.メソッド名()
-        変数名2.メソッド名(引数)
-        # メソッド名はpageobjectで使用しているメソッド名
-        # -----------------------------------------------------------
-
-        # -------------- アサーション -------------------------
-        # 要素が表示されている / されていない
-        expect(page.get_by_text("表示テキスト")).to_be_visible()
-        expect(page.get_by_text("表示テキスト")).not_to_be_visible()
-
-        # テキストの完全一致 / 部分一致
-        expect(page.get_by_test_id("test_id")).to_have_text("表示テキスト")
-        expect(page.get_by_test_id("test_id")).to_contain_text("表示テキスト")
-
-        # 入力欄の値
-        expect(page.get_by_label("ラベル名")).to_have_value("value")
-
-        # チェック状態・活性状態
-        expect(page.get_by_label("ラベル名")).to_be_checked()
-        expect(page.get_by_role("role名", name="name")).to_be_enabled()
-
-        # 要素の個数（テーブルの行数チェックなどに便利）
-        expect(page.get_by_role("role名")).to_have_count(6)
-
-        # ページ自体の状態
-        expect(page).to_have_title("ページタイトル名")
-        expect(page).to_have_url(ページURL)
-        # ------------------------------------------------------------</code></pre>
+          <h3>5. よくあるエラーの見分け方</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>エラー</th>
+                  <th>最初に確認すること</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>TimeoutError</code></td>
+                  <td>要素の存在・表示状態・待機時間</td>
+                </tr>
+                <tr>
+                  <td><code>strict mode violation</code></td>
+                  <td>Locatorで複数の要素を取得していないか</td>
+                </tr>
+                <tr>
+                  <td><code>AssertionError</code></td>
+                  <td>期待値と実際の値</td>
+                </tr>
+                <tr>
+                  <td><code>AttributeError</code></td>
+                  <td>メソッド名・オブジェクト名</td>
+                </tr>
+                <tr>
+                  <td><code>TypeError</code></td>
+                  <td>引数の数・データ型</td>
+                </tr>
+                <tr>
+                  <td><code>KeyError</code></td>
+                  <td>辞書のキー名</td>
+                </tr>
+                <tr>
+                  <td><code>IndexError</code></td>
+                  <td>リストの要素数・指定番号</td>
+                </tr>
+                <tr>
+                  <td><code>fixture not found</code></td>
+                  <td>conftest.py・fixture名</td>
+                </tr>
+                <tr>
+                  <td><code>ScopeMismatch</code></td>
+                  <td>fixtureのscope</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
+        </div>
+        <div class="search-item">
+          <h3>覚えておきたいポイント</h3>
+          <p>特に重要なのは次の5種類です。</p>
+          <ol>
+            <li><b>TimeoutError</b>：時間内に処理が完了しなかった</li>
+            <li><b>strict mode violation</b>：対象の要素を1つに絞れなかった</li>
+            <li><b>AssertionError</b>：テストで期待した結果にならなかった</li>
+            <li><b>AttributeError</b>：存在しないメソッドなどを使用した</li>
+            <li><b>TypeError</b>：引数やデータ型が正しくなかった</li>
+          </ol>
+          <div class="callout warn">
+            <b>表記について</b><span>エラーメッセージはPlaywrightやpytestのバージョンによって表記が異なる場合があります。また、表の一部は代表的なエラー表示を短縮しています。</span></div>
         </div>
       </section>
       <footer class="footer">資料は調査したソースコードと実行説明を区別して記載しています。行番号は調査時点の目安です。<br><span>Playwright Applied Patterns ·
