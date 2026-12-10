@@ -199,6 +199,7 @@ import pytest
 
 from pages.confirm import ConfirmPageObject
 
+# ローカルのhtmlファイル
 @pytest.fixture(scope="session")
 def browser_start():
     return (
@@ -206,6 +207,10 @@ def browser_start():
         .resolve()
         .as_uri()
     )
+# サイトURL
+@pytest.fixture(scope="session")
+def browser_start():
+    return "https://example.com"
 
 # ----------------------------------------
 # テスト失敗時のスクリーンショット自動保存
@@ -1400,13 +1405,15 @@ assert diff.getbbox() is None, "画像に相違があります"</pre>
           <div class="template-code-wrap">
             <button class="copy-code" type="button" aria-label="基本形のコマンドをコピー">コードをコピー</button>
             <span class="copy-status" aria-live="polite"></span>
-            <pre class="code">pytest 実行したいファイル名.py 実行したいファイル名.py 実行したいファイル名.py --html=出力するHTMLのファイル名.html --self-contained-html</pre>
+            <pre
+              class="code">pytest 実行したいファイル名.py 実行したいファイル名.py 実行したいファイル名.py --html=出力するHTMLのファイル名.html --self-contained-html</pre>
           </div>
           <h4>今回のTrustBankの場合</h4>
           <div class="template-code-wrap">
             <button class="copy-code" type="button" aria-label="TrustBankのコマンドをコピー">コードをコピー</button>
             <span class="copy-status" aria-live="polite"></span>
-            <pre class="code">pytest BK001_TrustBank.py BK002_TrustBank.py BK003_TrustBank.py BK004_TrustBank.py BK005_TrustBank.py BK006_TrustBank.py BK008_TrustBank.py BK009_TrustBank.py BK010_TrustBank.py BK011_TrustBank.py BK012_TrustBank.py BK013_TrustBank.py BK014_TrustBank.py BK015_TrustBank.py BK016_TrustBank.py BK017_TrustBank.py BK018_TrustBank.py BK019_TrustBank.py BK020_TrustBank.py BK021_TrustBank.py BK022_TrustBank.py EX01_TrustBank.py EX03_TrustBank.py EX04_TrustBank.py EX07_TrustBank.py EX08_TrustBank.py EX10_TrustBank.py LAY02_TrustBank.py LAY03_TrustBank.py --html=TrustBank_Report.html --self-contained-html</pre>
+            <pre
+              class="code">pytest BK001_TrustBank.py BK002_TrustBank.py BK003_TrustBank.py BK004_TrustBank.py BK005_TrustBank.py BK006_TrustBank.py BK008_TrustBank.py BK009_TrustBank.py BK010_TrustBank.py BK011_TrustBank.py BK012_TrustBank.py BK013_TrustBank.py BK014_TrustBank.py BK015_TrustBank.py BK016_TrustBank.py BK017_TrustBank.py BK018_TrustBank.py BK019_TrustBank.py BK020_TrustBank.py BK021_TrustBank.py BK022_TrustBank.py EX01_TrustBank.py EX03_TrustBank.py EX04_TrustBank.py EX07_TrustBank.py EX08_TrustBank.py EX10_TrustBank.py LAY02_TrustBank.py LAY03_TrustBank.py --html=TrustBank_Report.html --self-contained-html</pre>
           </div>
           <div class="callout warn"><b>コマンドの記述</b><span>1行で入力すればPowerShell・コマンドプロンプトのどちらでも使えます。</span></div>
           <ul>
