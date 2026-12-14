@@ -21,16 +21,17 @@
       <nav id="toc" aria-label="目次">
         <a href="#structure">00　プロジェクト構成</a>
         <a href="#templates">01　Playwrightの4つのひな形</a>
-        <a href="#lists">02　配列・for文</a>
-        <a href="#imports">03　import・テスト連携</a>
-        <a href="#images">04　Pillow画像比較</a>
-        <a href="#suite">05　テスト結果HTMLレポートを出力</a>
-        <a href="#flow">06　条件分岐・例外</a>
-        <a href="#design">07　関数・クラス・PageObject</a>
-        <a href="#fixtures">08　Fixture・共通処理</a>
-        <a href="#patterns">09　書き方の比較</a>
-        <a href="#lookup">10　やりたいことから探す</a>
-        <a href="#pitfalls">11　エラー・注意点</a>
+        <a href="#locators">02　ロケータ（Locator）の指定方法</a>
+        <a href="#lists">03　配列・for文</a>
+        <a href="#imports">04　import・テスト連携</a>
+        <a href="#images">05　Pillow画像比較</a>
+        <a href="#suite">06　テスト結果HTMLレポートを出力</a>
+        <a href="#flow">07　条件分岐・例外</a>
+        <a href="#design">08　関数・クラス・PageObject</a>
+        <a href="#fixtures">09　Fixture・共通処理</a>
+        <a href="#patterns">10　書き方の比較</a>
+        <a href="#lookup">11　やりたいことから探す</a>
+        <a href="#pitfalls">12　エラー・注意点</a>
       </nav>
       <div class="sidebar-foot">調査日 <time datetime="2026-12-09">2026-12-09</time><br>対象: practiceproject</div>
     </aside>
@@ -475,8 +476,158 @@ class TestPageObject:
           </div>
         </div>
       </section>
-      <section id="lists" class="guide-section">
+      <section id="locators" class="guide-section">
         <div class="section-heading"><span class="section-no">02</span>
+          <div>
+            <p class="kicker">PLAYWRIGHT LOCATORS</p>
+            <h2>Playwright：ロケータ（Locator）の指定方法</h2>
+          </div>
+        </div>
+        <div class="search-item">
+          <h3>1. ロケータとは</h3>
+          <p>ロケータ（Locator）とは、ページ上の要素を指定するためのものです。</p>
+          <p>Playwrightでは、ロケータを使ってボタン・入力欄・テキストなどの要素を探し、クリックや入力、表示確認などを行います。</p>
+
+          <h3>2. 要素の探し方（推奨優先順位）</h3>
+          <p>Playwright公式が推奨するロケータには優先順位があります。</p>
+          <p><strong>上にあるものほど、人間がページを見るときの認識に近く、画面の作りが変更されても影響を受けにくい指定方法です。</strong></p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>優先度</th><th>書き方</th><th>探し方・用途</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td><code>page.get_by_role("button", name="ログイン")</code></td><td>要素の役割（ロール）と表示名。最優先で検討する</td></tr>
+                <tr><td>2</td><td><code>page.get_by_label("ユーザー名")</code></td><td>入力欄に付いたラベル文字列。フォームに使用</td></tr>
+                <tr><td>3</td><td><code>page.get_by_placeholder("例: testuser")</code></td><td>プレースホルダー。ラベルがない入力欄に使用</td></tr>
+                <tr><td>4</td><td><code>page.get_by_text("ようこそ")</code></td><td>表示テキスト。ボタンなど以外の文言確認に使用</td></tr>
+                <tr><td>5</td><td><code>page.get_by_test_id("login-message")</code></td><td><code>data-testid</code> 属性。上記で特定できない場合に使用</td></tr>
+                <tr><td>最後の手段</td><td><code>page.locator("#username")</code></td><td>CSSセレクタ。ほかの方法で特定できない場合に使用</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>① get_by_role()</h3>
+          <p>要素の役割（ロール）と名前を指定して探します。</p>
+          <pre class="code"><code>page.get_by_role("button", name="ログイン")
+page.get_by_role("textbox", name="ユーザー名")
+page.get_by_role("link", name="詳細を見る")</code></pre>
+
+          <h3>② get_by_label()</h3>
+          <p>入力欄に付いているラベル文字列を指定して探します。</p>
+          <pre class="code"><code>page.get_by_label("ユーザー名")
+page.get_by_label("パスワード")</code></pre>
+
+          <h3>③ get_by_placeholder()</h3>
+          <p>入力欄のプレースホルダーを指定して探します。</p>
+          <pre class="code"><code>page.get_by_placeholder("例: testuser")
+page.get_by_placeholder("パスワードを入力")</code></pre>
+
+          <h3>④ get_by_text()</h3>
+          <p>画面に表示されているテキストを指定して探します。</p>
+          <pre class="code"><code>page.get_by_text("ログインしました")
+page.get_by_text("ファイルを削除しました")</code></pre>
+
+          <h3>⑤ get_by_test_id()</h3>
+          <p><code>data-testid</code> 属性を指定して探します。</p>
+          <pre class="code"><code>page.get_by_test_id("login-message")</code></pre>
+
+          <h3>⑥ locator()</h3>
+          <p>CSSセレクタなどを使って要素を探します。</p>
+          <pre class="code"><code>page.locator("#username")
+page.locator(".login-button")
+page.locator("div")</code></pre>
+          <ul>
+            <li><code>#</code>：idを指定する</li>
+            <li><code>.</code>：classを指定する</li>
+            <li>タグ名：HTMLタグを指定する</li>
+          </ul>
+
+          <h3>3. get_by_text()で完全一致のテキストを探す</h3>
+          <p><code>get_by_text()</code> に <code>exact=True</code> を指定すると、指定した文字列と完全に一致するテキストを探せます。</p>
+          <h4>書き方</h4>
+          <pre class="code"><code>page.get_by_text("1.2 MB", exact=True)</code></pre>
+          <h4>完全一致と部分一致の違い</h4>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>指定方法</th><th>探す文字列</th><th>一致する例</th></tr></thead>
+              <tbody>
+                <tr><td><code>get_by_text("1.2 MB")</code></td><td>部分一致</td><td><code>1.2 MB</code>、<code>合計 1.2 MB</code></td></tr>
+                <tr><td><code>get_by_text("1.2 MB", exact=True)</code></td><td>完全一致</td><td><code>1.2 MB</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h4>expect()と組み合わせる</h4>
+          <pre class="code"><code>expect(
+    page.get_by_text("1.2 MB", exact=True)
+).to_be_visible()</code></pre>
+          <ul>
+            <li><code>expect()</code>：確認したい対象を指定する</li>
+            <li><code>.to_be_visible()</code>：対象が画面に表示されていることを確認する</li>
+          </ul>
+
+          <h3>4. 複数見つかった要素から対象を選ぶ</h3>
+          <p>同じ条件に一致する要素が複数ある場合、<code>.first</code> や <code>.nth()</code> を使って対象を選べます。</p>
+          <h4>① 最初の要素を選ぶ</h4>
+          <pre class="code"><code>element = page.locator("#list &gt; div").first</code></pre>
+          <h4>② 番号を指定して要素を選ぶ</h4>
+          <pre class="code"><code>element = page.locator("#list &gt; div").nth(1)</code></pre>
+          <p><code>.nth()</code> の番号は <strong>0から始まります</strong>。</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>書き方</th><th>選ばれる要素</th></tr></thead>
+              <tbody>
+                <tr><td><code>.nth(0)</code></td><td>1つ目</td></tr>
+                <tr><td><code>.nth(1)</code></td><td>2つ目</td></tr>
+                <tr><td><code>.nth(2)</code></td><td>3つ目</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h4>③ 選んだ要素の中から、さらに要素を探す</h4>
+          <pre class="code"><code>target = page.locator("#list &gt; div").nth(1).locator(".target")</code></pre>
+          <p>この例では、次の順番で要素を探します。</p>
+          <ol>
+            <li><code>#list &gt; div</code> に一致する要素を探す</li>
+            <li><code>.nth(1)</code> で2つ目の要素を選ぶ</li>
+            <li><code>.locator(".target")</code> で選んだ要素の中から <code>.target</code> を探す</li>
+          </ol>
+
+          <h3>5. 要素に表示された文字を取得する</h3>
+          <p><code>inner_text()</code> を使うと、要素に表示されている文字を取得できます。</p>
+          <h4>書き方</h4>
+          <pre class="code"><code>text = page.locator("#list &gt; div").nth(1).locator(".target").inner_text()</code></pre>
+          <h4>それぞれの意味</h4>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>書き方</th><th>意味</th></tr></thead>
+              <tbody>
+                <tr><td><code>page.locator(...)</code></td><td>条件に合う要素を探す</td></tr>
+                <tr><td><code>.first</code></td><td>最初の要素を選ぶ</td></tr>
+                <tr><td><code>.nth(...)</code></td><td>番号を指定して要素を選ぶ</td></tr>
+                <tr><td><code>.locator(...)</code></td><td>選んだ要素の中から、さらに要素を探す</td></tr>
+                <tr><td><code>.inner_text()</code></td><td>要素に表示された文字を取得する</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>6. ロケータ指定の組み合わせ</h3>
+          <p>ロケータは、複数の指定方法を組み合わせて使用できます。</p>
+          <h4>例1：特定の範囲内からテキストを探す</h4>
+          <pre class="code"><code>page.locator("#list").get_by_text("ファイル名")</code></pre>
+          <h4>例2：複数ある要素の中から、特定の要素を探す</h4>
+          <pre class="code"><code>page.locator("#list &gt; div").nth(1).locator(".target")</code></pre>
+          <h4>例3：特定の範囲内から完全一致のテキストを探す</h4>
+          <pre class="code"><code>page.locator("#list").get_by_text("1.2 MB", exact=True)</code></pre>
+          <p><strong>ポイント</strong></p>
+          <ul>
+            <li>まずは <code>get_by_role()</code> などの推奨ロケータを検討する。</li>
+            <li>CSSセレクタを使う場合は <code>locator()</code> を使用する。</li>
+            <li>同じ条件に一致する要素が複数ある場合は <code>.first</code> や <code>.nth()</code> で選ぶ。</li>
+            <li>特定の要素の中から探したい場合は、<code>.locator()</code> などをつなげて指定する。</li>
+            <li>文字列を取得したい場合は <code>.inner_text()</code> を使用する。</li>
+          </ul>
+        </div>
+      </section>
+      <section id="lists" class="guide-section">
+        <div class="section-heading"><span class="section-no">03</span>
           <div>
             <p class="kicker">DATA-DRIVEN TESTS</p>
             <h2>配列（list）とfor文</h2>
@@ -889,7 +1040,7 @@ else:
       </section>
 
       <section id="imports" class="guide-section">
-        <div class="section-heading"><span class="section-no">03</span>
+        <div class="section-heading"><span class="section-no">04</span>
           <div>
             <p class="kicker">MODULES & TEST REUSE</p>
             <h2>import・別ファイルのテスト連携</h2>
@@ -1190,7 +1341,7 @@ def test_EX10_HomePulse(self, page, browser_start):
       </section>
 
       <section id="images" class="guide-section">
-        <div class="section-heading"><span class="section-no">04</span>
+        <div class="section-heading"><span class="section-no">05</span>
           <div>
             <p class="kicker">VISUAL REGRESSION</p>
             <h2>Pillowによる画像差分比較</h2>
@@ -1395,7 +1546,7 @@ assert diff.getbbox() is None, "画像に相違があります"</pre>
       </section>
 
       <section id="suite" class="guide-section">
-        <div class="section-heading"><span class="section-no">05</span>
+        <div class="section-heading"><span class="section-no">06</span>
           <div>
             <p class="kicker">SUITE EXECUTION</p>
             <h2>テスト結果HTMLレポートを出力</h2>
@@ -1462,7 +1613,7 @@ assert diff.getbbox() is None, "画像に相違があります"</pre>
       </section>
 
       <section id="flow" class="guide-section">
-        <div class="section-heading"><span class="section-no">06</span>
+        <div class="section-heading"><span class="section-no">07</span>
           <div>
             <p class="kicker">CONTROL FLOW</p>
             <h2>条件分岐・繰り返し・例外処理</h2>
@@ -1616,7 +1767,7 @@ except AssertionError:
       </section>
 
       <section id="design" class="guide-section">
-        <div class="section-heading"><span class="section-no">07</span>
+        <div class="section-heading"><span class="section-no">08</span>
           <div>
             <p class="kicker">FUNCTIONS & PAGE OBJECTS</p>
             <h2>関数・クラス・PageObject</h2>
@@ -1891,7 +2042,7 @@ before = Image.open(before_img).convert("RGB")</pre>
       </section>
 
       <section id="fixtures" class="guide-section">
-        <div class="section-heading"><span class="section-no">08</span>
+        <div class="section-heading"><span class="section-no">09</span>
           <div>
             <p class="kicker">FIXTURE LIFECYCLE</p>
             <h2>Fixture・conftest.py・失敗時処理</h2>
@@ -2163,7 +2314,7 @@ def pytest_runtest_makereport(item, call):
       </section>
 
       <section id="patterns" class="guide-section">
-        <div class="section-heading"><span class="section-no">09</span>
+        <div class="section-heading"><span class="section-no">10</span>
           <div>
             <p class="kicker">PATTERN COMPARISON</p>
             <h2>同じ目的の書き方を比較</h2>
@@ -2236,7 +2387,7 @@ def pytest_runtest_makereport(item, call):
       </section>
 
       <section id="lookup" class="guide-section">
-        <div class="section-heading"><span class="section-no">10</span>
+        <div class="section-heading"><span class="section-no">11</span>
           <div>
             <p class="kicker">CODE INDEX</p>
             <h2>やりたいことから参考コードを探す</h2>
@@ -2406,7 +2557,7 @@ def pytest_runtest_makereport(item, call):
       </section>
 
       <section id="pitfalls" class="guide-section">
-        <div class="section-heading"><span class="section-no">11</span>
+        <div class="section-heading"><span class="section-no">12</span>
           <div>
             <p class="kicker">DEBUGGING NOTES</p>
             <h2>Playwright エラーメッセージ一覧</h2>
