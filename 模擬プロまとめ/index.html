@@ -624,6 +624,55 @@ page.locator("div")</code></pre>
             <li>特定の要素の中から探したい場合は、<code>.locator()</code> などをつなげて指定する。</li>
             <li>文字列を取得したい場合は <code>.inner_text()</code> を使用する。</li>
           </ul>
+
+          <h3>7. <code>__init__</code> でLocatorを設定する</h3>
+          <p>クラスの <code>__init__</code> を使うと、インスタンスを作成するときにLocatorを設定できます。</p>
+          <h4>基本的な書き方</h4>
+          <pre class="code"><code>class クラス名:
+    def __init__(self, page: Page):
+        self.page = page
+        self.login_button = page.get_by_role("button", name="ログイン")
+        self.username = page.get_by_label("ユーザー名")</code></pre>
+          <h4>それぞれの意味</h4>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>書き方</th><th>意味</th></tr></thead>
+              <tbody>
+                <tr><td><code>class クラス名:</code></td><td>クラスを作る</td></tr>
+                <tr><td><code>def __init__(self, page: Page):</code></td><td>インスタンス作成時に自動で呼ばれる初期設定のメソッド</td></tr>
+                <tr><td><code>self</code></td><td>作られたインスタンス自身を指す</td></tr>
+                <tr><td><code>page: Page</code></td><td>外から受け取るページ情報</td></tr>
+                <tr><td><code>self.page = page</code></td><td>受け取ったpageをインスタンスに保存する</td></tr>
+                <tr><td><code>self.login_button = ...</code></td><td>Locatorをインスタンスの属性として保存する</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="small-note">※ <code>__init__</code> の前後にはアンダースコアが2つずつ付きます。</p>
+
+          <h4>Locatorを設定するときに引数を使う</h4>
+          <p>外から渡された値を使ってLocatorを設定することもできます。</p>
+          <pre class="code"><code>class MyPage:
+    def __init__(self, page: Page, text=None):
+        self.page = page
+
+        if text is not None:
+            self.transfer_result = page.get_by_text(text)</code></pre>
+
+          <h4>引数を省略できるようにする</h4>
+          <p><code>text=None</code> のように初期値を設定すると、引数を省略できます。</p>
+          <pre class="code"><code>result = MyPage(page, text="振込が完了しました")</code></pre>
+          <p>この場合、<code>text</code> に文字列が入り、<code>self.transfer_result</code> にLocatorが保存されます。</p>
+          <p>一方、次のように引数を渡さない場合、</p>
+          <pre class="code"><code>result = MyPage(page)</code></pre>
+          <p><code>text</code> は <code>None</code> のままなので、<code>if</code> の中は実行されず、<code>self.transfer_result</code> は作られません。</p>
+
+          <p><strong>ポイント</strong></p>
+          <ul>
+            <li><code>__init__</code> はインスタンス作成時に自動で実行される。</li>
+            <li><code>self.属性名 = 値</code> で、値をインスタンスに保存できる。</li>
+            <li>Locatorも <code>self.属性名</code> に保存しておくことで、クラス内のほかのメソッドから利用できる。</li>
+            <li><code>if text is not None:</code> を使うと、引数が渡された場合だけLocatorを設定できる。</li>
+          </ul>
         </div>
       </section>
       <section id="lists" class="guide-section">
