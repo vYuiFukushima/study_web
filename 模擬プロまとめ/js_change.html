@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="PlaywrightのPythonテストをJavaScript版へ変更する手順">
-  <title>JavaScript版への変更ガイド | 模擬プロジェクト</title>
+  <title>JavaScript版への変 | 模擬プロジェクト</title>
   <link rel="stylesheet" href="style.css">
 </head>
 
@@ -16,7 +16,7 @@
             PYTHON</small></span></a>
       <nav id="toc" aria-label="ページナビゲーション">
         <a href="index.html">ガイドトップへ戻る</a>
-        <a class="active" href="#top">JavaScript版への変更ガイド</a>
+        <a class="active" href="#top">テスト</a>
       </nav>
       <div class="sidebar-foot">模擬プロジェクト<br>Playwright テストガイド</div>
     </aside>
@@ -40,7 +40,9 @@
 
         <article class="search-item">
           <h3>1. ファイル名</h3>
-          <ul><li>ファイル名を <code>.spec.js</code> に変更</li></ul>
+          <ul>
+            <li>ファイル名を <code>.spec.js</code> に変更</li>
+          </ul>
         </article>
 
         <article class="search-item">
@@ -48,17 +50,22 @@
           <p>以下に置き換えます。PageObjectは参照先を確認してインポートしてください。</p>
           <pre class="code"><code>const { test, expect } = require("./conftest");
 const { Transaction } = require("./pages/TransactionPage");
-const { ConfirmPageObject } = require("./pages/confirm");</code></pre>
+const { ConfirmPageObject } = require("./pages/confirm");
+import { TestPageObject as CC001Test } from './CC001_BitBridge';</code></pre>
         </article>
 
         <article class="search-item">
           <h3>3. コメント</h3>
-          <ul><li><code># </code> を <code>// </code> に置換</li></ul>
+          <ul>
+            <li><code># </code> を <code>// </code> に置換</li>
+          </ul>
         </article>
 
         <article class="search-item">
           <h3>4. テストクラス・テストメソッド</h3>
-          <ul><li><code>class TestPageObject:</code> を以下に変更</li></ul>
+          <ul>
+            <li><code>class TestPageObject:</code> を以下に変更</li>
+          </ul>
           <pre class="code"><code>test("test_テスト名", async ({ page, browser_start }) =&gt; {</code></pre>
           <ul>
             <li>一番下に <code>});</code> を追加</li>
@@ -75,22 +82,29 @@ const confirm_page = new ConfirmPageObject(page)</code></pre>
 
         <article class="search-item">
           <h3>6. self</h3>
-          <ul><li><code>self</code> を削除</li></ul>
+          <ul>
+            <li><code>self</code> を削除</li>
+          </ul>
         </article>
 
         <article class="search-item">
           <h3>7. 変数</h3>
-          <ul><li>変数名の前に <code>const</code> / <code>let</code> を入れる</li></ul>
+          <ul>
+            <li>変数名の前に <code>const</code> / <code>let</code> を入れる</li>
+          </ul>
         </article>
 
         <article class="search-item">
           <h3>8. print</h3>
-          <ul><li><code>print</code> を <code>console.log</code> に置換</li></ul>
+          <ul>
+            <li><code>print</code> を <code>console.log</code> に置換</li>
+          </ul>
         </article>
 
         <article class="search-item">
           <h3>9. メソッド名</h3>
-          <p><code>get_by_text</code>、<code>get_by_role</code>、<code>to_have_text</code> などは、アンダーバーなしのcamelCaseへ変更します。</p>
+          <p><code>get_by_text</code>、<code>get_by_role</code>、<code>to_have_text</code> などは、アンダーバーなしのcamelCaseへ変更します。
+          </p>
           <p>例：<code>getByText</code></p>
         </article>
 
@@ -100,13 +114,18 @@ const confirm_page = new ConfirmPageObject(page)</code></pre>
             <li><code>float</code> を <code>Number.parseFloat</code> に変更</li>
             <li><code>int</code> を <code>Number.parseInt</code> に変更</li>
           </ul>
-          <pre class="code"><code>before_Cnt = Number.parseInt(before_Cnt.replace("件", ""), 10)  // 10:何進数として数値に変換するかを指定する値（基数）</code></pre>
-          <ul><li><code>str</code> を <code>String</code> に変更</li></ul>
+          <pre
+            class="code"><code>before_Cnt = Number.parseInt(before_Cnt.replace("件", ""), 10)  // 10:何進数として数値に変換するかを指定する値（基数）</code></pre>
+          <ul>
+            <li><code>str</code> を <code>String</code> に変更</li>
+          </ul>
         </article>
 
         <article class="search-item">
           <h3>11. expect</h3>
-          <ul><li><code>expect(page</code> を <code>await expect(page</code> に置換</li></ul>
+          <ul>
+            <li><code>expect(page</code> を <code>await expect(page</code> に置換</li>
+          </ul>
         </article>
 
         <article class="search-item">
@@ -130,6 +149,79 @@ await transaction_page.click_Externaltransfer()</code></pre>
           <h3>14. 実行コマンド（HTMLレポート付き）</h3>
           <pre class="code"><code>npx playwright test CC005_BitBridge.spec.js --reporter=html</code></pre>
         </article>
+
+
+        <article class="search-item">
+          <h3>15. confirm.js・conftest.js</h3>
+          <ul>
+            <li><code>confirm.js</code> と <code>conftest.js</code> は、そのままテンプレートとして流用する。</li>
+          </ul>
+        </article>
+
+        <article class="search-item">
+          <h3>16. PageObjectのクラス構成</h3>
+          <p>PageObjectのクラス全体を以下の構成で囲みます。</p>
+          <pre class="code"><code>class Transaction {
+  constructor(page) {
+    this.page = page;
+  }
+
+  // メソッドをここに記述
+
+}
+
+module.exports = { Transaction };</code></pre>
+          <ul>
+            <li><code>__init__</code> を <code>constructor</code> に変更</li>
+            <li><code>self.page</code> を <code>this.page</code> に変更</li>
+            <li>クラスの最後に <code>module.exports = { Transaction };</code> を追加</li>
+          </ul>
+        </article>
+
+        <article class="search-item">
+          <h3>17. PageObjectのメソッド</h3>
+          <ul>
+            <li><code>def</code> を <code>async</code> に変更</li>
+            <li><code>self.page</code> を <code>this.page</code> に変更</li>
+            <li>クリック・入力などの処理の前に <code>await</code> を追加</li>
+          </ul>
+          <p>変更例：</p>
+          <pre class="code"><code># Python
+def click_button(self):
+    self.page.get_by_role("button", name="送金").click()
+
+// JavaScript
+async clickButton() {
+    await this.page.getByRole("button", { name: "送金" }).click();
+}</code></pre>
+        </article>
+
+        <article class="search-item">
+          <h3>18. PageObjectのロケータ</h3>
+          <p>get_by_roleなどのメソッド名を変更します。</p>
+          <ul>
+            <li>アンダーバーを削除</li>
+            <li>アンダーバーの次の文字を大文字にする（camelCase）</li>
+          </ul>
+          <p>例：</p>
+          <pre class="code"><code>get_by_role → getByRole
+get_by_text → getByText
+get_by_label → getByLabel
+locator → locator</code></pre>
+
+          <p>また、getByRoleなどの中にある <code>name=</code> は <code>name:</code> に変更し、<code>{ }</code> で囲みます。</p>
+          <p>変更例：</p>
+          <pre class="code"><code># Python
+self.page.get_by_role("button", name="送金")
+
+// JavaScript
+this.page.getByRole("button", { name: "送金" })</code></pre>
+        </article>
+
+
+
+
+
       </section>
 
       <footer class="footer">Python版からJavaScript版への変更手順<br><span>PLAYWRIGHT MIGRATION GUIDE</span></footer>
