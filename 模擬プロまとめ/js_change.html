@@ -16,37 +16,56 @@
             PYTHON</small></span></a>
       <nav id="toc" aria-label="ページナビゲーション">
         <a href="index.html">ガイドトップへ戻る</a>
-        <a class="active" href="#top">テスト</a>
+        <a href="#top">変更するポイント</a>
+        <a href="#step-01">1. ファイル名</a>
+        <a href="#step-02">2. 上部の import 部分</a>
+        <a href="#step-03">3. コメント</a>
+        <a href="#step-04">4. テストクラス・テストメソッド</a>
+        <a href="#step-05">5. PageObjectのインスタンス生成</a>
+        <a href="#step-06">6. self</a>
+        <a href="#step-07">7. 変数</a>
+        <a href="#step-08">8. print</a>
+        <a href="#step-09">9. メソッド名</a>
+        <a href="#step-10">10. 型変換</a>
+        <a href="#step-11">11. expect</a>
+        <a href="#step-12">12. await</a>
+        <a href="#step-13">13. 実行して失敗した箇所を見る</a>
+        <a href="#step-14">14. 実行コマンド（HTMLレポート付き）</a>
+        <a href="#step-15">15. その他変換箇所</a>
+        <a href="#step-16">16. 他のファイルをインポートする</a>
+        <a href="#step-17">17. PageObject</a>
+        <a href="#step-18">18. PageObjectのロケータ</a>
       </nav>
-      <div class="sidebar-foot">模擬プロジェクト<br>Playwright テストガイド</div>
+      <div class=" sidebar-foot">模擬プロジェクト<br>Playwright テストガイド
+      </div>
     </aside>
 
-    <main id="top">
+    <main class="migration-guide">
       <header class="hero">
         <div class="eyebrow"><span class="pulse"></span> PLAYWRIGHT MIGRATION GUIDE</div>
         <h1>Python版から<br><em>JavaScript版へ</em></h1>
         <p class="hero-lead">PlaywrightのテストコードをPythonからJavaScriptへ変更するときに確認するポイントを、順番にまとめています。</p>
-        <div class="hero-tags"><span>Python → JavaScript</span><span>Playwright</span><span>14 steps</span></div>
+        <div class="hero-tags"><span>Python → JavaScript</span><span>Playwright</span><span>18 steps</span></div>
       </header>
 
       <section class="guide-section" aria-label="変更手順">
         <div class="section-heading">
-          <span class="section-no">01–14</span>
+          <span class="section-no">01–18</span>
           <div>
-            <p class="kicker">MIGRATION CHECKLIST</p>
+            <p id="top" class="kicker">MIGRATION CHECKLIST</p>
             <h2>変更するポイント</h2>
           </div>
         </div>
 
         <article class="search-item">
-          <h3>1. ファイル名</h3>
+          <h3 id="step-01">1. ファイル名</h3>
           <ul>
             <li>ファイル名を <code>.spec.js</code> に変更</li>
           </ul>
         </article>
 
         <article class="search-item">
-          <h3>2. 上部の import 部分</h3>
+          <h3 id="step-02">2. 上部の import 部分</h3>
           <p>以下に置き換えます。PageObjectは参照先を確認してインポートしてください。</p>
           <pre class="code"><code>const { test, expect } = require("./conftest");
 const { Transaction } = require("./pages/TransactionPage");
@@ -55,14 +74,14 @@ const { TestPageObject: CC001Test } = require('./CC001_BitBridge.spec');</code><
         </article>
 
         <article class="search-item">
-          <h3>3. コメント</h3>
+          <h3 id="step-03">3. コメント</h3>
           <ul>
             <li><code># </code> を <code>// </code> に置換</li>
           </ul>
         </article>
 
         <article class="search-item">
-          <h3>4. テストクラス・テストメソッド</h3>
+          <h3 id="step-04">4. テストクラス・テストメソッド</h3>
           <ul>
             <li><code>class TestPageObject:</code> を以下に変更</li>
           </ul>
@@ -74,28 +93,28 @@ const { TestPageObject: CC001Test } = require('./CC001_BitBridge.spec');</code><
         </article>
 
         <article class="search-item">
-          <h3>5. PageObjectのインスタンス生成</h3>
+          <h3 id="step-05">5. PageObjectのインスタンス生成</h3>
           <p><code>new</code> を付けます。</p>
           <pre class="code"><code>const transaction_page = new Transaction(page)
 const confirm_page = new ConfirmPageObject(page)</code></pre>
         </article>
 
         <article class="search-item">
-          <h3>6. self</h3>
+          <h3 id="step-06">6. self</h3>
           <ul>
             <li><code>self</code> を削除</li>
           </ul>
         </article>
 
         <article class="search-item">
-          <h3>7. 変数</h3>
+          <h3 id="step-07">7. 変数</h3>
           <ul>
             <li>変数名の前に <code>const</code> / <code>let</code> を入れる</li>
           </ul>
         </article>
 
         <article class="search-item">
-          <h3>8. print</h3>
+          <h3 id="step-08">8. print</h3>
           <ul>
             <li><code>print</code> を <code>console.log</code> に置換</li>
             <li><code>console.log(`${actual_unit_price}が表示されることを確認しました。`);</code></li>
@@ -103,14 +122,14 @@ const confirm_page = new ConfirmPageObject(page)</code></pre>
         </article>
 
         <article class="search-item">
-          <h3>9. メソッド名</h3>
+          <h3 id="step-09">9. メソッド名</h3>
           <p><code>get_by_text</code>、<code>get_by_role</code>、<code>to_have_text</code> などは、アンダーバーなしのcamelCaseへ変更します。
           </p>
           <p>例：<code>getByText</code></p>
         </article>
 
         <article class="search-item">
-          <h3>10. 型変換</h3>
+          <h3 id="step-10">10. 型変換</h3>
           <ul>
             <li><code>float</code> を <code>Number.parseFloat</code> に変更</li>
             <li><code>int</code> を <code>Number.parseInt</code> に変更</li>
@@ -123,21 +142,21 @@ const confirm_page = new ConfirmPageObject(page)</code></pre>
         </article>
 
         <article class="search-item">
-          <h3>11. expect</h3>
+          <h3 id="step-11">11. expect</h3>
           <ul>
             <li><code>expect(page</code> を <code>await expect(page</code> に置換</li>
           </ul>
         </article>
 
         <article class="search-item">
-          <h3>12. await</h3>
+          <h3 id="step-12">12. await</h3>
           <p>非同期処理を呼び出す箇所に <code>await</code> を入れます。</p>
           <pre class="code"><code>//  1.外部送金タブを選択する
 await transaction_page.click_Externaltransfer()</code></pre>
         </article>
 
         <article class="search-item">
-          <h3>13. 実行して失敗した箇所を見る</h3>
+          <h3 id="step-13">13. 実行して失敗した箇所を見る</h3>
           <p>エラーが出たら、以下を確認します。</p>
           <ul>
             <li><code>await</code> の入れ忘れ</li>
@@ -147,58 +166,152 @@ await transaction_page.click_Externaltransfer()</code></pre>
         </article>
 
         <article class="search-item">
-          <h3>14. 実行コマンド（HTMLレポート付き）</h3>
+          <h3 id="step-14">14. 実行コマンド（HTMLレポート付き）</h3>
           <pre class="code"><code>npx playwright test CC005_BitBridge.spec.js --reporter=html</code></pre>
         </article>
 
 
+
+
         <article class="search-item">
-          <h3>15. confirm.js・conftest.js</h3>
+          <h3 id="step-15">15. その他変換箇所</h3>
           <ul>
-            <li><code>confirm.js</code> と <code>conftest.js</code> は、そのままテンプレートとして流用する。</li>
+            <li>const unit_price_locator = first_history.get_by_text(expected_unit_price, exact = True)は
+              const unit_price_locator = first_history.getByText(expected_unit_price, { exact: true });に変換</li>
+            <li>["] ⇒　[`]に変換</li>
+            <li>for文
+              for i in range(1, 4):　　⇒　　for (let i = 1; i < 4; i++) {</li>
           </ul>
         </article>
 
         <article class="search-item">
-          <h3>16. PageObjectのクラス構成</h3>
-          <p>PageObjectのクラス全体を以下の構成で囲みます。</p>
-          <pre class="code"><code>class Transaction {
+          <h3 id="step-16">16. 他のファイルをインポートする</h3>
+          <div class="template-code-wrap"><button class="copy-code" type="button"
+              aria-label="confirm.pyのコードをコピー">コードをコピー</button><span class="copy-status" aria-live="polite"></span>
+            <h4>インポートされる側</h4>
+
+            <pre class="code python-template"><code>          
+test("test_テスト名", async ({ page, browser_start }) => { ではなく、async function TestPageObject(page, browser_start)
+  {で一番末尾に
+};
+// 関数を外部公開
+module.exports = { TestPageObject };</code></pre>
+            <div class="template-code-wrap"><button class="copy-code" type="button"
+                aria-label="confirm.pyのコードをコピー">コードをコピー</button><span class="copy-status" aria-live="polite"></span>
+              <h4>インポートする側</h4>
+              <pre class="code python-template"><code>  
+上部の読み込み部分　const { TestPageObject: CC001Test } = require('./CC001_BitBridge.spec');
+実行部分 await CC001Test(page, browser_start);
+</code></pre>
+
+
+        </article>
+
+        <article id="pages" class="search-item">
+          <h3 id="step-17">17. PageObject</h3>
+          <p>confirm.jsとconftest.jsはそのままテンプレートとして流用する。</p>
+          <div class="template-code-wrap"><button class="copy-code" type="button"
+              aria-label="confirm.pyのコードをコピー">コードをコピー</button><span class="copy-status" aria-live="polite"></span>
+            <h4>confirm.js</h4>
+
+            <pre class="code python-template"><code>
+
+const fs = require("node:fs/promises");
+const path = require("node:path");
+
+// スクショと表示テキスト確認用
+
+class ConfirmPageObject {
+
+  // pythonの__init__の部分
+  constructor(page, text = null, price = null) {
+    this.page = page;
+    this.alertMsg = page.getByRole("alert");
+  }
+
+  // -----------------------------
+  // スクリーンショット取得
+  // -----------------------------
+  async take_screenshot(testName, folderName) {
+    // 保存先フォルダ
+    const now = new Date();
+    const year = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+    const saveDir = path.resolve(
+      __dirname,
+      "..",
+      "screenshot",
+      `${year}_${folderName}`,
+    );
+    await fs.mkdir(saveDir, { recursive: true });
+
+    // 現在日時
+    const time = `${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}${String(now.getSeconds()).padStart(2, "0")}`;
+
+    // ファイル名
+    const filePath = path.join(saveDir, `${time}_${testName}.png`);
+
+    // スクリーンショット保存
+    await this.page.screenshot({ path: filePath, fullPage: true });
+    return filePath;
+  }
+}
+
+module.exports = { ConfirmPageObject };
+
+
+</code></pre>
+            <div class="template-code-wrap"><button class="copy-code" type="button"
+                aria-label="confirm.pyのコードをコピー">コードをコピー</button><span class="copy-status" aria-live="polite"></span>
+              <h4>conftest.js</h4>
+
+              <pre class="code python-template"><code>
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+const { test: base, expect } = require("@playwright/test");
+
+const test = base.extend({
+  browser_start: async ({}, use) => {
+    const browserStart = pathToFileURL(
+      path.resolve(__dirname, "03_実機アプリ_bitbridge_v2_sim.html"),
+    ).href;
+    await use(browserStart);
+  },
+});
+
+module.exports = { test, expect };
+
+
+
+              </code></pre>
+              <div class="template-code-wrap"><button class="copy-code" type="button"
+                  aria-label="confirm.pyのコードをコピー">コードをコピー</button><span class="copy-status" aria-live="polite"></span>
+                <h4>Pageobject</h4>
+
+                <pre class="code python-template"><code>
+class Transaction {
   constructor(page) {
     this.page = page;
   }
-
-  // メソッドをここに記述
-
+から
 }
+module.exports = { Transaction };
+で囲む。</code></pre>
+                <h5>変換項目</h5>
+                <ul>
+                  <li>def ⇒async に置換</li>
+                  <li>self.page⇒await this.pageに置換</li>
+                  <li>selfはthisに置換</li>
+                  <li>get_by_roleなどはアンダーバー削除で頭文字大文字getByRoleに変更</li>
+                  <li>getByRoleの中
+                    name= ⇒name:に置換した上で、name: ""を{}で囲む</li>
 
-module.exports = { Transaction };</code></pre>
-          <ul>
-            <li><code>__init__</code> を <code>constructor</code> に変更</li>
-            <li><code>self.page</code> を <code>this.page</code> に変更</li>
-            <li>クラスの最後に <code>module.exports = { Transaction };</code> を追加</li>
-          </ul>
+
+                </ul>
         </article>
 
-        <article class="search-item">
-          <h3>17. PageObjectのメソッド</h3>
-          <ul>
-            <li><code>def</code> を <code>async</code> に変更</li>
-            <li><code>self.page</code> を <code>this.page</code> に変更</li>
-            <li>クリック・入力などの処理の前に <code>await</code> を追加</li>
-          </ul>
-          <p>変更例：</p>
-          <pre class="code"><code># Python
-def click_button(self):
-    self.page.get_by_role("button", name="送金").click()
-
-// JavaScript
-async clickButton() {
-    await this.page.getByRole("button", { name: "送金" }).click();
-}</code></pre>
-        </article>
 
         <article class="search-item">
-          <h3>18. PageObjectのロケータ</h3>
+          <h3 id="step-18">18. PageObjectのロケータ</h3>
           <p>get_by_roleなどのメソッド名を変更します。</p>
           <ul>
             <li>アンダーバーを削除</li>
