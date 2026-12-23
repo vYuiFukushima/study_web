@@ -469,7 +469,12 @@ class TestPageObject:
 
         # ページ自体の状態
         expect(page).to_have_title("ページタイトル名")
-        expect(page).to_have_url(ページURL)
+        expect(page).to_have_url(ページURL) # 完全一致
+
+        # 一部一致
+        import re
+        from playwright.sync_api import expect
+        expect(page).to_have_url(re.compile(r"registration\.html"))
 
 
         get_by_text() は、画面に表示される文字を使って要素を探す方法です。exact=True は、文字列全体が一致する要素を探します。
@@ -494,14 +499,44 @@ class TestPageObject:
           <p><strong>上にあるものほど、人間がページを見るときの認識に近く、画面の作りが変更されても影響を受けにくい指定方法です。</strong></p>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>優先度</th><th>書き方</th><th>探し方・用途</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>優先度</th>
+                  <th>書き方</th>
+                  <th>探し方・用途</th>
+                </tr>
+              </thead>
               <tbody>
-                <tr><td>1</td><td><code>page.get_by_role("button", name="ログイン")</code></td><td>要素の役割（ロール）と表示名。最優先で検討する</td></tr>
-                <tr><td>2</td><td><code>page.get_by_label("ユーザー名")</code></td><td>入力欄に付いたラベル文字列。フォームに使用</td></tr>
-                <tr><td>3</td><td><code>page.get_by_placeholder("例: testuser")</code></td><td>プレースホルダー。ラベルがない入力欄に使用</td></tr>
-                <tr><td>4</td><td><code>page.get_by_text("ようこそ")</code></td><td>表示テキスト。ボタンなど以外の文言確認に使用</td></tr>
-                <tr><td>5</td><td><code>page.get_by_test_id("login-message")</code></td><td><code>data-testid</code> 属性。上記で特定できない場合に使用</td></tr>
-                <tr><td>最後の手段</td><td><code>page.locator("#username")</code></td><td>CSSセレクタ。ほかの方法で特定できない場合に使用</td></tr>
+                <tr>
+                  <td>1</td>
+                  <td><code>page.get_by_role("button", name="ログイン")</code></td>
+                  <td>要素の役割（ロール）と表示名。最優先で検討する</td>
+                </tr>
+                <tr>
+                  <td>2</td>
+                  <td><code>page.get_by_label("ユーザー名")</code></td>
+                  <td>入力欄に付いたラベル文字列。フォームに使用</td>
+                </tr>
+                <tr>
+                  <td>3</td>
+                  <td><code>page.get_by_placeholder("例: testuser")</code></td>
+                  <td>プレースホルダー。ラベルがない入力欄に使用</td>
+                </tr>
+                <tr>
+                  <td>4</td>
+                  <td><code>page.get_by_text("ようこそ")</code></td>
+                  <td>表示テキスト。ボタンなど以外の文言確認に使用</td>
+                </tr>
+                <tr>
+                  <td>5</td>
+                  <td><code>page.get_by_test_id("login-message")</code></td>
+                  <td><code>data-testid</code> 属性。上記で特定できない場合に使用</td>
+                </tr>
+                <tr>
+                  <td>最後の手段</td>
+                  <td><code>page.locator("#username")</code></td>
+                  <td>CSSセレクタ。ほかの方法で特定できない場合に使用</td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -549,10 +584,24 @@ page.locator("div")</code></pre>
           <h4>完全一致と部分一致の違い</h4>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>指定方法</th><th>探す文字列</th><th>一致する例</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>指定方法</th>
+                  <th>探す文字列</th>
+                  <th>一致する例</th>
+                </tr>
+              </thead>
               <tbody>
-                <tr><td><code>get_by_text("1.2 MB")</code></td><td>部分一致</td><td><code>1.2 MB</code>、<code>合計 1.2 MB</code></td></tr>
-                <tr><td><code>get_by_text("1.2 MB", exact=True)</code></td><td>完全一致</td><td><code>1.2 MB</code></td></tr>
+                <tr>
+                  <td><code>get_by_text("1.2 MB")</code></td>
+                  <td>部分一致</td>
+                  <td><code>1.2 MB</code>、<code>合計 1.2 MB</code></td>
+                </tr>
+                <tr>
+                  <td><code>get_by_text("1.2 MB", exact=True)</code></td>
+                  <td>完全一致</td>
+                  <td><code>1.2 MB</code></td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -574,11 +623,25 @@ page.locator("div")</code></pre>
           <p><code>.nth()</code> の番号は <strong>0から始まります</strong>。</p>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>書き方</th><th>選ばれる要素</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>書き方</th>
+                  <th>選ばれる要素</th>
+                </tr>
+              </thead>
               <tbody>
-                <tr><td><code>.nth(0)</code></td><td>1つ目</td></tr>
-                <tr><td><code>.nth(1)</code></td><td>2つ目</td></tr>
-                <tr><td><code>.nth(2)</code></td><td>3つ目</td></tr>
+                <tr>
+                  <td><code>.nth(0)</code></td>
+                  <td>1つ目</td>
+                </tr>
+                <tr>
+                  <td><code>.nth(1)</code></td>
+                  <td>2つ目</td>
+                </tr>
+                <tr>
+                  <td><code>.nth(2)</code></td>
+                  <td>3つ目</td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -594,17 +657,38 @@ page.locator("div")</code></pre>
           <h3>5. 要素に表示された文字を取得する</h3>
           <p><code>inner_text()</code> を使うと、要素に表示されている文字を取得できます。</p>
           <h4>書き方</h4>
-          <pre class="code"><code>text = page.locator("#list &gt; div").nth(1).locator(".target").inner_text()</code></pre>
+          <pre
+            class="code"><code>text = page.locator("#list &gt; div").nth(1).locator(".target").inner_text()</code></pre>
           <h4>それぞれの意味</h4>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>書き方</th><th>意味</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>書き方</th>
+                  <th>意味</th>
+                </tr>
+              </thead>
               <tbody>
-                <tr><td><code>page.locator(...)</code></td><td>条件に合う要素を探す</td></tr>
-                <tr><td><code>.first</code></td><td>最初の要素を選ぶ</td></tr>
-                <tr><td><code>.nth(...)</code></td><td>番号を指定して要素を選ぶ</td></tr>
-                <tr><td><code>.locator(...)</code></td><td>選んだ要素の中から、さらに要素を探す</td></tr>
-                <tr><td><code>.inner_text()</code></td><td>要素に表示された文字を取得する</td></tr>
+                <tr>
+                  <td><code>page.locator(...)</code></td>
+                  <td>条件に合う要素を探す</td>
+                </tr>
+                <tr>
+                  <td><code>.first</code></td>
+                  <td>最初の要素を選ぶ</td>
+                </tr>
+                <tr>
+                  <td><code>.nth(...)</code></td>
+                  <td>番号を指定して要素を選ぶ</td>
+                </tr>
+                <tr>
+                  <td><code>.locator(...)</code></td>
+                  <td>選んだ要素の中から、さらに要素を探す</td>
+                </tr>
+                <tr>
+                  <td><code>.inner_text()</code></td>
+                  <td>要素に表示された文字を取得する</td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -637,14 +721,37 @@ page.locator("div")</code></pre>
           <h4>それぞれの意味</h4>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>書き方</th><th>意味</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>書き方</th>
+                  <th>意味</th>
+                </tr>
+              </thead>
               <tbody>
-                <tr><td><code>class クラス名:</code></td><td>クラスを作る</td></tr>
-                <tr><td><code>def __init__(self, page: Page):</code></td><td>インスタンス作成時に自動で呼ばれる初期設定のメソッド</td></tr>
-                <tr><td><code>self</code></td><td>作られたインスタンス自身を指す</td></tr>
-                <tr><td><code>page: Page</code></td><td>外から受け取るページ情報</td></tr>
-                <tr><td><code>self.page = page</code></td><td>受け取ったpageをインスタンスに保存する</td></tr>
-                <tr><td><code>self.login_button = ...</code></td><td>Locatorをインスタンスの属性として保存する</td></tr>
+                <tr>
+                  <td><code>class クラス名:</code></td>
+                  <td>クラスを作る</td>
+                </tr>
+                <tr>
+                  <td><code>def __init__(self, page: Page):</code></td>
+                  <td>インスタンス作成時に自動で呼ばれる初期設定のメソッド</td>
+                </tr>
+                <tr>
+                  <td><code>self</code></td>
+                  <td>作られたインスタンス自身を指す</td>
+                </tr>
+                <tr>
+                  <td><code>page: Page</code></td>
+                  <td>外から受け取るページ情報</td>
+                </tr>
+                <tr>
+                  <td><code>self.page = page</code></td>
+                  <td>受け取ったpageをインスタンスに保存する</td>
+                </tr>
+                <tr>
+                  <td><code>self.login_button = ...</code></td>
+                  <td>Locatorをインスタンスの属性として保存する</td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -665,7 +772,8 @@ page.locator("div")</code></pre>
           <p>この場合、<code>text</code> に文字列が入り、<code>self.transfer_result</code> にLocatorが保存されます。</p>
           <p>一方、次のように引数を渡さない場合、</p>
           <pre class="code"><code>result = MyPage(page)</code></pre>
-          <p><code>text</code> は <code>None</code> のままなので、<code>if</code> の中は実行されず、<code>self.transfer_result</code> は作られません。</p>
+          <p><code>text</code> は <code>None</code> のままなので、<code>if</code> の中は実行されず、<code>self.transfer_result</code>
+            は作られません。</p>
 
           <p><strong>ポイント</strong></p>
           <ul>
